@@ -1,5 +1,47 @@
 import React, { useEffect } from 'react';
 
+const LENS_MAP_SVG = encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="rx" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="rgb(255,0,0)"/>
+        <stop offset="50%" stop-color="rgb(128,0,0)"/>
+        <stop offset="100%" stop-color="rgb(0,0,0)"/>
+      </linearGradient>
+      <linearGradient id="gy" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="rgb(0,255,0)"/>
+        <stop offset="50%" stop-color="rgb(0,128,0)"/>
+        <stop offset="100%" stop-color="rgb(0,0,0)"/>
+      </linearGradient>
+      <filter id="cb" x="-20%" y="-20%" width="140%" height="140%">
+        <feGaussianBlur stdDeviation="5.5"/>
+      </filter>
+    </defs>
+    <rect width="100" height="100" fill="rgb(0,0,0)"/>
+    <rect width="100" height="100" fill="url(#rx)" style="mix-blend-mode:screen"/>
+    <rect width="100" height="100" fill="url(#gy)" style="mix-blend-mode:screen"/>
+    <rect x="7" y="7" width="86" height="86" rx="14" ry="14" fill="rgb(128,128,128)" filter="url(#cb)"/>
+  </svg>`
+);
+
+const EDGE_MASK_SVG = encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+    <defs>
+      <filter id="mb" x="-20%" y="-20%" width="140%" height="140%">
+        <feGaussianBlur stdDeviation="4.5"/>
+      </filter>
+      <mask id="m">
+        <rect width="100" height="100" fill="#ffffff"/>
+        <rect x="8" y="8" width="84" height="84" rx="14" ry="14" fill="#000000" filter="url(#mb)"/>
+      </mask>
+    </defs>
+    <rect width="100" height="100" fill="#ffffff" mask="url(#m)"/>
+  </svg>`
+);
+
+const LENS_MAP_URI = `data:image/svg+xml;charset=utf-8,${LENS_MAP_SVG}`;
+const EDGE_MASK_URI = `data:image/svg+xml;charset=utf-8,${EDGE_MASK_SVG}`;
+
 export default function LiquidGlassFilter() {
   useEffect(() => {
     const ua = navigator.userAgent;
@@ -26,88 +68,64 @@ export default function LiquidGlassFilter() {
       <defs>
         <filter
           id="wf-liquid-edge"
-          x="0%"
-          y="0%"
-          width="100%"
-          height="100%"
+          x="0"
+          y="0"
+          width="1"
+          height="1"
+          filterUnits="objectBoundingBox"
+          primitiveUnits="objectBoundingBox"
           colorInterpolationFilters="sRGB"
         >
-          {/* 1. Build thick curved bezel heightmap */}
-          <feFlood x="0%" y="0%" width="100%" height="100%" floodColor="#000000" result="blackBase" />
-          <feFlood x="5%" y="6%" width="90%" height="88%" floodColor="#ffffff" result="innerBox" />
-          <feMerge result="rawHeight">
-            <feMergeNode in="blackBase" />
-            <feMergeNode in="innerBox" />
-          </feMerge>
-          <feGaussianBlur in="rawHeight" stdDeviation="22" result="heightMap" />
-
-          {/* 2. Smooth inward surface normals (Sobel X & Y) */}
-          <feConvolveMatrix
-            in="heightMap"
-            order="3"
-            kernelMatrix="-1 0 1 -2 0 2 -1 0 1"
-            divisor="0.42"
-            bias="0.5"
-            edgeMode="duplicate"
-            preserveAlpha="true"
-            result="gx"
+          <feImage
+            href={LENS_MAP_URI}
+            x="0"
+            y="0"
+            width="1"
+            height="1"
+            preserveAspectRatio="none"
+            result="lensMap"
           />
-          <feConvolveMatrix
-            in="heightMap"
-            order="3"
-            kernelMatrix="-1 -2 -1 0 0 0 1 2 1"
-            divisor="0.42"
-            bias="0.5"
-            edgeMode="duplicate"
-            preserveAlpha="true"
-            result="gy"
+          <feImage
+            href={EDGE_MASK_URI}
+            x="0"
+            y="0"
+            width="1"
+            height="1"
+            preserveAspectRatio="none"
+            result="edgeMask"
           />
 
-          <feColorMatrix
-            in="gx"
-            type="matrix"
-            values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"
-            result="rx"
-          />
-          <feColorMatrix
-            in="gy"
-            type="matrix"
-            values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0"
-            result="gyOnly"
-          />
-          <feBlend in="rx" in2="gyOnly" mode="screen" result="normalMap" />
-
-          {/* 3. Pure unified refraction for the rest of the container (zero colour distortion) */}
+          {/* Pure unified refraction (zero colour split in container center) */}
           <feDisplacementMap
             in="SourceGraphic"
-            in2="normalMap"
-            scale="88"
+            in2="lensMap"
+            scale="0.16"
             xChannelSelector="R"
             yChannelSelector="G"
             result="dispPure"
           />
 
-          {/* 4. Strong RGB chromatic dispersion for the outer edges */}
+          {/* Wide RGB chromatic prism split for edges only */}
           <feDisplacementMap
             in="SourceGraphic"
-            in2="normalMap"
-            scale="54"
+            in2="lensMap"
+            scale="0.08"
             xChannelSelector="R"
             yChannelSelector="G"
             result="dispR"
           />
           <feDisplacementMap
             in="SourceGraphic"
-            in2="normalMap"
-            scale="88"
+            in2="lensMap"
+            scale="0.16"
             xChannelSelector="R"
             yChannelSelector="G"
             result="dispG"
           />
           <feDisplacementMap
             in="SourceGraphic"
-            in2="normalMap"
-            scale="126"
+            in2="lensMap"
+            scale="0.25"
             xChannelSelector="R"
             yChannelSelector="G"
             result="dispB"
@@ -135,15 +153,7 @@ export default function LiquidGlassFilter() {
           <feBlend in="chR" in2="chG" mode="screen" result="chRG" />
           <feBlend in="chRG" in2="chB" mode="screen" result="prismAll" />
 
-          {/* 5. Edge-only mask: A = -1.35 * height + 1.12 -> 0 in center (h >= 0.83), ~1 on outer edge */}
-          <feColorMatrix
-            in="heightMap"
-            type="matrix"
-            values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -1.35 0 0 0 1.12"
-            result="edgeMask"
-          />
-
-          {/* 6. Composite RGB distortion strictly onto the edge mask over pure refraction */}
+          {/* Clip RGB colour distortion strictly onto outer edge bezel */}
           <feComposite in="prismAll" in2="edgeMask" operator="in" result="prismEdgeOnly" />
           <feMerge>
             <feMergeNode in="dispPure" />
