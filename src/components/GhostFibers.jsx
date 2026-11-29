@@ -88,7 +88,6 @@ void main() {
     edgeFade = 0.75;
   }
 
-  // Interactive mouse & touch ripple + parallax
   vec2 m = (uMouse - 0.5) * 2.0;
   vec2 delta = pos.xy - m;
   float dist = length(delta);
@@ -178,7 +177,7 @@ function buildParticleField() {
     for (let i = 0; i < cols; i++) {
       const u = (i / (cols - 1)) * 2.7 - 1.35 + (rand() - 0.5) * 0.014;
       for (let j = 0; j < rows; j++) {
-        const v = (j / (rows - 1)) - 0.5 + (rand() - 0.5) * 0.025;
+        const v = j / (rows - 1) - 0.5 + (rand() - 0.5) * 0.025;
         pts.push(u, v, ribbonId, rand());
       }
     }
@@ -229,7 +228,7 @@ export default function GhostFibers({
 
   useEffect(() => {
     const container = containerRef.current;
-    if (!container) return;
+    if (!container) return undefined;
 
     const canvas = document.createElement('canvas');
     canvas.style.width = '100%';
@@ -237,11 +236,16 @@ export default function GhostFibers({
     canvas.style.display = 'block';
     container.appendChild(canvas);
 
-    const gl = canvas.getContext('webgl2', {
-      alpha: false,
-      antialias: false,
-      powerPreference: 'high-performance',
-    });
+    let gl = null;
+    try {
+      gl = canvas.getContext('webgl2', {
+        alpha: false,
+        antialias: false,
+        powerPreference: 'default',
+      });
+    } catch {
+      gl = null;
+    }
 
     if (!gl) {
       return () => canvas.remove();
@@ -249,6 +253,7 @@ export default function GhostFibers({
 
     function compileShader(type, source) {
       const shader = gl.createShader(type);
+      if (!shader) return null;
       gl.shaderSource(shader, source);
       gl.compileShader(shader);
       if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
@@ -305,8 +310,10 @@ export default function GhostFibers({
     let dpr = 1;
     function updateSize() {
       dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      const w = Math.max(1, Math.floor(container.clientWidth * dpr));
-      const h = Math.max(1, Math.floor(container.clientHeight * dpr));
+      const cw = container.clientWidth || window.innerWidth;
+      const ch = container.clientHeight || window.innerHeight;
+      const w = Math.max(1, Math.floor(cw * dpr));
+      const h = Math.max(1, Math.floor(ch * dpr));
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;
         canvas.height = h;
@@ -320,13 +327,27 @@ export default function GhostFibers({
 
     const mouse = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, boost: 0 };
     let touchResetTimer = null;
+    let contextLost = false;
+
+    function onContextLost(e) {
+      e.preventDefault();
+      contextLost = true;
+    }
+
+    function onContextRestored() {
+      contextLost = false;
+    }
+
+    canvas.addEventListener('webglcontextlost', onContextLost);
+    canvas.addEventListener('webglcontextrestored', onContextRestored);
 
     function updatePointer(clientX, clientY, boostAmount = 0) {
       if (!propsRef.current.enableMouse) return;
       const rect = container.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      mouse.tx = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-      mouse.ty = Math.max(0, Math.min(1, 1.0 - (clientY - rect.top) / rect.height));
+      const rw = rect.width || window.innerWidth;
+      const rh = rect.height || window.innerHeight;
+      mouse.tx = Math.max(0, Math.min(1, (clientX - rect.left) / rw));
+      mouse.ty = Math.max(0, Math.min(1, 1.0 - (clientY - rect.top) / rh));
       if (boostAmount > 0) mouse.boost = boostAmount;
     }
 
@@ -370,6 +391,8 @@ export default function GhostFibers({
 
     function render(now) {
       animId = requestAnimationFrame(render);
+      if (contextLost || document.visibilityState === 'hidden') return;
+
       const dt = Math.min(0.05, (now - lastClock) / 1000);
       lastClock = now;
 
@@ -409,6 +432,8 @@ export default function GhostFibers({
       cancelAnimationFrame(animId);
       clearTimeout(touchResetTimer);
       ro.disconnect();
+      canvas.removeEventListener('webglcontextlost', onContextLost);
+      canvas.removeEventListener('webglcontextrestored', onContextRestored);
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('touchstart', onTouchPoint, { capture: true });
