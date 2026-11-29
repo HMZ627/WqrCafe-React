@@ -12,32 +12,66 @@ import BugPage from './pages/BugPage';
 import AdminPage from './pages/AdminPage';
 import NotFoundPage from './pages/NotFoundPage';
 
+class SafeBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    if (this.state.hasError) {
+      return this.props.fallback || null;
+    }
+    return this.props.children;
+  }
+}
+
 export default function App() {
   const { pathname } = useLocation();
   const isAdmin = pathname.startsWith('/admin');
 
   return (
     <>
-      <LiquidGlassFilter />
+      <SafeBoundary>
+        <LiquidGlassFilter />
+      </SafeBoundary>
       {!isAdmin && (
-        <GhostFibers
-          glowColor="#ffc204"
-          secondaryColor="#ffc610"
-          speed={0.55}
-          intensity={0.78}
-          mouseInfluence={0.55}
-        />
+        <SafeBoundary>
+          <GhostFibers
+            glowColor="#ffc204"
+            secondaryColor="#ffc610"
+            speed={0.55}
+            intensity={0.78}
+            mouseInfluence={0.55}
+          />
+        </SafeBoundary>
       )}
       <div style={{ position: 'relative', zIndex: 1 }}>
         <Navbar />
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/menu" element={<MenuPage />} />
-          <Route path="/review" element={<ReviewPage />} />
-          <Route path="/report-a-bug" element={<BugPage />} />
-          <Route path="/admin" element={<AdminPage />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
+        <SafeBoundary
+          fallback={
+            <div className="wf-page-container" style={{ textAlign: 'center' }}>
+              <button
+                type="button"
+                className="wf-btn-gold"
+                onClick={() => window.location.reload()}
+              >
+                Reload Page
+              </button>
+            </div>
+          }
+        >
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/menu" element={<MenuPage />} />
+            <Route path="/review" element={<ReviewPage />} />
+            <Route path="/report-a-bug" element={<BugPage />} />
+            <Route path="/admin" element={<AdminPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </SafeBoundary>
         <CheckoutModal />
         <ConfirmationModal />
       </div>
