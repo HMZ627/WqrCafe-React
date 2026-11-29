@@ -34,14 +34,14 @@ export default function LiquidGlassFilter() {
         >
           {/* 1. Build thick curved bezel heightmap */}
           <feFlood x="0%" y="0%" width="100%" height="100%" floodColor="#000000" result="blackBase" />
-          <feFlood x="4%" y="5%" width="92%" height="90%" floodColor="#ffffff" result="innerBox" />
+          <feFlood x="5%" y="6%" width="90%" height="88%" floodColor="#ffffff" result="innerBox" />
           <feMerge result="rawHeight">
             <feMergeNode in="blackBase" />
             <feMergeNode in="innerBox" />
           </feMerge>
-          <feGaussianBlur in="rawHeight" stdDeviation="20" result="heightMap" />
+          <feGaussianBlur in="rawHeight" stdDeviation="22" result="heightMap" />
 
-          {/* 2. Compute smooth inward surface normals (Sobel X & Y) */}
+          {/* 2. Smooth inward surface normals (Sobel X & Y) */}
           <feConvolveMatrix
             in="heightMap"
             order="3"
@@ -77,7 +77,7 @@ export default function LiquidGlassFilter() {
           />
           <feBlend in="rx" in2="gyOnly" mode="screen" result="normalMap" />
 
-          {/* 3. Pure unified refraction (zero colour distortion) */}
+          {/* 3. Pure unified refraction for the rest of the container (zero colour distortion) */}
           <feDisplacementMap
             in="SourceGraphic"
             in2="normalMap"
@@ -87,11 +87,11 @@ export default function LiquidGlassFilter() {
             result="dispPure"
           />
 
-          {/* 4. Chromatic RGB dispersion pass */}
+          {/* 4. Strong RGB chromatic dispersion for the outer edges */}
           <feDisplacementMap
             in="SourceGraphic"
             in2="normalMap"
-            scale="72"
+            scale="54"
             xChannelSelector="R"
             yChannelSelector="G"
             result="dispR"
@@ -107,7 +107,7 @@ export default function LiquidGlassFilter() {
           <feDisplacementMap
             in="SourceGraphic"
             in2="normalMap"
-            scale="106"
+            scale="126"
             xChannelSelector="R"
             yChannelSelector="G"
             result="dispB"
@@ -135,18 +135,15 @@ export default function LiquidGlassFilter() {
           <feBlend in="chR" in2="chG" mode="screen" result="chRG" />
           <feBlend in="chRG" in2="chB" mode="screen" result="prismAll" />
 
-          {/* 5. Edge-only alpha mask (1 on curved rim, 0 in rest of container) */}
+          {/* 5. Edge-only mask: A = -1.35 * height + 1.12 -> 0 in center (h >= 0.83), ~1 on outer edge */}
           <feColorMatrix
             in="heightMap"
             type="matrix"
-            values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.33 0.33 0.34 0 0"
-            result="heightAlpha"
+            values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -1.35 0 0 0 1.12"
+            result="edgeMask"
           />
-          <feComponentTransfer in="heightAlpha" result="edgeMask">
-            <feFuncA type="table" tableValues="0 0.7 1 0.85 0.25 0 0 0" />
-          </feComponentTransfer>
 
-          {/* 6. Apply colour dispersion ONLY to the edge mask, keep rest pure refracted */}
+          {/* 6. Composite RGB distortion strictly onto the edge mask over pure refraction */}
           <feComposite in="prismAll" in2="edgeMask" operator="in" result="prismEdgeOnly" />
           <feMerge>
             <feMergeNode in="dispPure" />
