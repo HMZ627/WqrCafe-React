@@ -7,7 +7,7 @@ export default function IntroOverlay({ onRevealReady }) {
   const [visible, setVisible] = useState(!introDone);
   const [videoReady, setVideoReady] = useState(false);
   const videoRef = useRef(null);
-  const finishedRef = useRef(false);
+  const finishedRef = useRef(introDone);
 
   function finishIntro() {
     if (finishedRef.current) return;
@@ -16,28 +16,46 @@ export default function IntroOverlay({ onRevealReady }) {
     setIntroDone(true);
     setTimeout(() => {
       onRevealReady();
-    }, 1000);
+    }, 650);
   }
 
   useEffect(() => {
     if (introDone) {
       onRevealReady();
-      return;
+      return undefined;
     }
 
     const vid = videoRef.current;
-    if (!vid) return;
+    if (!vid) {
+      finishIntro();
+      return undefined;
+    }
 
     vid.muted = true;
+    // Handle case where cached video is already ready before onCanPlay attaches
+    if (vid.readyState >= 2) {
+      setVideoReady(true);
+    }
     vid.play().catch(() => {});
 
-    const fallbackTimer = setTimeout(() => {
-      if (!finishedRef.current && vid.readyState === 0) {
+    // If playback hasn't actually progressed after 3s (e.g. blocked autoplay / stalled), reveal site cleanly
+    const stallTimer = setTimeout(() => {
+      if (!finishedRef.current && (vid.paused || vid.currentTime < 0.05 || vid.readyState < 2)) {
         finishIntro();
       }
-    }, 4200);
+    }, 3000);
 
-    return () => clearTimeout(fallbackTimer);
+    // Hard ceiling so user can never be trapped behind intro overlay
+    const maxTimer = setTimeout(() => {
+      if (!finishedRef.current) {
+        finishIntro();
+      }
+    }, 7500);
+
+    return () => {
+      clearTimeout(stallTimer);
+      clearTimeout(maxTimer);
+    };
   }, []);
 
   return (
@@ -46,10 +64,10 @@ export default function IntroOverlay({ onRevealReady }) {
         <motion.div
           initial={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.95, ease: 'easeInOut' }}
+          transition={{ duration: 0.85, ease: 'easeInOut' }}
           onTouchStart={() => {
             if (videoRef.current && videoRef.current.paused) {
-              videoRef.current.play().catch(() => {});
+              videoRef.current.play().catch(() => finishIntro());
             }
           }}
           style={{
@@ -69,6 +87,10 @@ export default function IntroOverlay({ onRevealReady }) {
             muted
             playsInline
             preload="auto"
+            onLoadedData={() => {
+              setVideoReady(true);
+              videoRef.current?.play().catch(() => {});
+            }}
             onCanPlay={() => {
               setVideoReady(true);
               videoRef.current?.play().catch(() => {});
@@ -95,10 +117,9 @@ export default function IntroOverlay({ onRevealReady }) {
               maskImage:
                 'linear-gradient(180deg, transparent 0%, transparent 7%, #000 20%, #000 80%, transparent 93%, transparent 100%)',
               opacity: videoReady ? 1 : 0,
-              transition: 'opacity 1s ease',
+              transition: 'opacity 0.9s ease',
             }}
           />
-          {/* Top & bottom charcoal vignette ensures zero white bars show on any aspect ratio */}
           <div
             style={{
               position: 'absolute',
