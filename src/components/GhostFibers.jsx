@@ -101,15 +101,15 @@ void main() {
   float focalDist = abs(pos.z - 0.08);
   float dof = smoothstep(0.04, 0.62, focalDist);
 
-  float baseSize = (rid > 2.5) ? (3.5 + seed * 8.0) : mix(1.9, 11.5, dof);
-  gl_PointSize = clamp(baseSize * uDpr * (1.0 + vHighlight * 0.45), 1.4, 24.0);
+  float baseSize = (rid > 2.5) ? (3.5 + seed * 8.0) : mix(2.1, 11.5, dof);
+  gl_PointSize = clamp(baseSize * uDpr * (1.0 + vHighlight * 0.45), 1.5, 22.0);
   gl_Position = vec4(pos.x, pos.y, 0.0, 1.0);
 
   vBokeh = dof;
   vMix = fract(seed * 3.7 + v * 0.5 + 0.5);
 
-  float sharpAlpha = mix(0.68, 0.11, dof);
-  float ribbonFade = (rid > 2.5) ? (0.12 + 0.18 * (1.0 - dof)) : (sharpAlpha + vHighlight * 0.42);
+  float sharpAlpha = mix(0.72, 0.12, dof);
+  float ribbonFade = (rid > 2.5) ? (0.14 + 0.18 * (1.0 - dof)) : (sharpAlpha + vHighlight * 0.42);
   float vEdge = (rid > 2.5) ? 1.0 : smoothstep(0.55, 0.18, abs(v));
 
   vAlpha = clamp(ribbonFade * edgeFade * vEdge, 0.0, 0.92);
@@ -183,11 +183,12 @@ function buildParticleField() {
     }
   }
 
-  addRibbon(0, 135, 22);
-  addRibbon(1, 110, 18);
-  addRibbon(2, 90, 14);
+  // Optimized particle count (~3,810 points) for fast smooth compositing
+  addRibbon(0, 105, 16);
+  addRibbon(1, 85, 14);
+  addRibbon(2, 70, 12);
 
-  for (let d = 0; d < 140; d++) {
+  for (let d = 0; d < 100; d++) {
     pts.push(rand() * 2.4 - 1.2, rand() - 0.5, 3, rand());
   }
 
@@ -307,13 +308,11 @@ export default function GhostFibers({
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
     gl.clearColor(0.035, 0.032, 0.025, 1.0);
 
-    let dpr = 1;
     function updateSize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const cw = container.clientWidth || window.innerWidth;
       const ch = container.clientHeight || window.innerHeight;
-      const w = Math.max(1, Math.floor(cw * dpr));
-      const h = Math.max(1, Math.floor(ch * dpr));
+      const w = Math.max(1, Math.floor(cw));
+      const h = Math.max(1, Math.floor(ch));
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;
         canvas.height = h;
@@ -415,7 +414,7 @@ export default function GhostFibers({
         uniforms.uMouseInfluence,
         p.enableMouse ? p.mouseInfluence + mouse.boost : 0.0
       );
-      gl.uniform1f(uniforms.uDpr, dpr);
+      gl.uniform1f(uniforms.uDpr, 1.0);
       gl.uniform1f(uniforms.uIntensity, p.intensity);
 
       const gc = hexToRgb(p.glowColor);
