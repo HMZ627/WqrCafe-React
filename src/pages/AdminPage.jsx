@@ -82,9 +82,10 @@ export default function AdminPage() {
       } else {
         setIsAuthed(true);
         setSheetConfigured(Boolean(data.configured));
-        const incoming = (data.pending || []).filter(
-          (o) => !recentlyDispatchedRef.current.has(o.orderNo)
-        );
+        // Always sort ascending (smaller Sr. at top, larger Sr. at bottom)
+        const incoming = (data.pending || [])
+          .filter((o) => !recentlyDispatchedRef.current.has(o.orderNo))
+          .sort((a, b) => (parseInt(a.sr, 10) || 0) - (parseInt(b.sr, 10) || 0));
         setOrders(incoming);
         setTotalDispatched(data.totalDispatched || 0);
         setSheetLink(data.sheetLink || '');
@@ -231,17 +232,18 @@ export default function AdminPage() {
 
   if (!isAuthed) {
     return (
-      <motion.div
-        className="wf-page-container"
-        initial={{ opacity: 0, y: 24, filter: 'blur(12px)' }}
-        animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-        transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-      >
+      <div className="wf-page-container">
         <div style={{ maxWidth: '460px', margin: '1rem auto' }}>
-          <h2 className="wf-section-title">
-            Admin <span>Portal</span>
-          </h2>
-          <p className="wf-section-sub">Sign in to manage live Waqar Foodies orders.</p>
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <h2 className="wf-section-title">
+              Admin <span>Portal</span>
+            </h2>
+            <p className="wf-section-sub">Sign in to manage live Waqar Foodies orders.</p>
+          </motion.div>
 
           {loginError && <div className="wf-alert-err">{loginError}</div>}
 
@@ -277,24 +279,27 @@ export default function AdminPage() {
             </button>
           </form>
         </div>
-      </motion.div>
+      </div>
     );
   }
 
   return (
-    <motion.div
-      className="wf-page-container"
-      style={{ maxWidth: '1360px' }}
-      initial={{ opacity: 0, y: 20, filter: 'blur(10px)' }}
-      animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-      transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-    >
+    <div className="wf-page-container" style={{ maxWidth: '1360px' }}>
       <div className="wf-admin-header">
         <div>
           <h2 className="wf-section-title" style={{ textAlign: 'left', marginBottom: '0.2rem' }}>
             Pending <span>Orders</span>
           </h2>
-          <div style={{ color: 'var(--wf-cream-muted)', fontSize: '0.92rem', display: 'flex', flexWrap: 'wrap', gap: '0.8rem', alignItems: 'center' }}>
+          <div
+            style={{
+              color: 'var(--wf-cream-muted)',
+              fontSize: '0.92rem',
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: '0.8rem',
+              alignItems: 'center',
+            }}
+          >
             <span>
               Pending: <strong style={{ color: 'var(--wf-gold-bright)' }}>{orders.length}</strong>
             </span>
@@ -320,7 +325,7 @@ export default function AdminPage() {
         </div>
 
         <div className="wf-admin-actions">
-          {sheetLink && (
+          {sheetLink && sheetLink.startsWith('https://docs.google.com/spreadsheets/') && (
             <a
               href={sheetLink}
               target="_blank"
@@ -432,6 +437,6 @@ export default function AdminPage() {
           </tbody>
         </table>
       </div>
-    </motion.div>
+    </div>
   );
 }
