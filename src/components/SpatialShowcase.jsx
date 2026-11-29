@@ -124,25 +124,20 @@ export default function SpatialShowcase({ revealed }) {
       const s = VIDEO_SECTIONS[stepIdx];
       const startTime = Math.max(0, s.startPct * duration);
       const endTime = Math.min(duration - 0.04, s.endPct * duration);
+      const curNow = vid.currentTime;
 
-      vid.pause();
-      vid.style.opacity = '0.96';
+      // Play sequentially from currentTime without seeking when advancing forward
+      const alreadyBeforeTarget =
+        curNow >= Math.max(0, startTime - 1.0) && curNow < endTime - 0.05;
 
-      let started = false;
-      const onSeeked = () => {
-        if (started || token !== playTokenRef.current) return;
-        // Wait if still seeking unless fallback forces play cleanly
-        if (vid.seeking) return;
-
-        started = true;
-        vid.removeEventListener('seeked', onSeeked);
-        clearTimeout(seekFallbackRef.current);
-
+      const beginMonitor = () => {
+        if (token !== playTokenRef.current) return;
         vid.style.opacity = '0.96';
         vid.muted = true;
         vid.playbackRate = 0.88;
         let slowedDown = false;
-        const span = Math.max(0.15, endTime - startTime);
+        const playFrom = vid.currentTime;
+        const span = Math.max(0.15, endTime - playFrom);
 
         vid.play().catch(() => {});
 
@@ -154,11 +149,11 @@ export default function SpatialShowcase({ revealed }) {
           }
 
           const cur = vid.currentTime;
-          const progress = Math.max(0, Math.min(1, (cur - startTime) / span));
+          const progress = Math.max(0, Math.min(1, (cur - playFrom) / span));
 
           if (!slowedDown && progress >= 0.65) {
             slowedDown = true;
-            vid.playbackRate = 0.52;
+            vid.playbackRate = 0.55;
           }
 
           if (cur >= endTime - 0.02 || progress >= 0.99 || vid.ended) {
@@ -173,34 +168,27 @@ export default function SpatialShowcase({ revealed }) {
         animFrameRef.current = requestAnimationFrame(monitor);
       };
 
-      vid.addEventListener('seeked', onSeeked);
-      if (Math.abs(vid.currentTime - startTime) < 0.04 && !vid.seeking) {
-        onSeeked();
+      if (alreadyBeforeTarget && !vid.seeking) {
+        beginMonitor();
       } else {
+        vid.pause();
+        let started = false;
+        const onSeeked = () => {
+          if (started || token !== playTokenRef.current) return;
+          if (vid.seeking) return;
+          started = true;
+          vid.removeEventListener('seeked', onSeeked);
+          clearTimeout(seekFallbackRef.current);
+          beginMonitor();
+        };
+
+        vid.addEventListener('seeked', onSeeked);
         vid.currentTime = startTime;
         seekFallbackRef.current = setTimeout(() => {
-          if (!started && token === playTokenRef.current) {
-            started = true;
-            vid.removeEventListener('seeked', onSeeked);
-            vid.muted = true;
-            vid.playbackRate = 0.88;
-            vid.play().catch(() => {});
-            const monitorFallback = () => {
-              if (token !== playTokenRef.current) return;
-              if (vid.seeking) {
-                animFrameRef.current = requestAnimationFrame(monitorFallback);
-                return;
-              }
-              if (vid.currentTime >= endTime - 0.02 || vid.ended) {
-                vid.pause();
-                vid.playbackRate = 0.88;
-                return;
-              }
-              animFrameRef.current = requestAnimationFrame(monitorFallback);
-            };
-            animFrameRef.current = requestAnimationFrame(monitorFallback);
+          if (!started && token === playTokenRef.current && !vid.seeking) {
+            onSeeked();
           }
-        }, 700);
+        }, 900);
       }
     };
 
@@ -760,15 +748,15 @@ export default function SpatialShowcase({ revealed }) {
         </div>
       </section>
 
-      {/* Room (1, 2) Foreground Depth Layer: Submit Review (Clean frost, no edge distortion) */}
+      {/* Room (1, 2) Foreground Depth Layer: Submit Review */}
       <section ref={room4Ref} className="wf-room-section" style={roomStyle(4)}>
         <div className="wf-room-inner">
           <ReviewForm noEdgeDistort={true} />
         </div>
       </section>
 
-      {/* Lower-Left Liquid Glass 2D Spatial Mini-Map HUD */}
-      <div className="wf-glass wf-hud-glass">
+      {/* Lightweight Lower-Left 2D Spatial Mini-Map HUD */}
+      <div className="wf-hud-glass">
         <div
           style={{
             display: 'grid',
