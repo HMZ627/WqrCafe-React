@@ -67,6 +67,7 @@ export default function SpatialShowcase({ revealed }) {
   const isBusyRef = useRef(false);
   const busyTimerRef = useRef(null);
   const videoRef = useRef(null);
+  const videoPrimedRef = useRef(false);
   const animFrameRef = useRef(null);
   const playTokenRef = useRef(0);
   const seekFallbackRef = useRef(null);
@@ -89,6 +90,24 @@ export default function SpatialShowcase({ revealed }) {
     }, ms);
   }
 
+  function primeVideo() {
+    const vid = videoRef.current;
+    if (!vid || videoPrimedRef.current) return;
+    videoPrimedRef.current = true;
+    vid.muted = true;
+    const p = vid.play();
+    if (p && typeof p.then === 'function') {
+      p.then(() => {
+        if (activeRoomRef.current !== 1) {
+          vid.pause();
+          vid.currentTime = 0;
+        }
+      }).catch(() => {
+        videoPrimedRef.current = false;
+      });
+    }
+  }
+
   function playPartSmoothly(stepIdx) {
     const token = ++playTokenRef.current;
     cancelAnimationFrame(animFrameRef.current);
@@ -107,11 +126,14 @@ export default function SpatialShowcase({ revealed }) {
       const endTime = Math.min(duration - 0.04, s.endPct * duration);
 
       vid.pause();
-      vid.style.opacity = '0.3';
+      vid.style.opacity = '0.96';
 
       let started = false;
       const onSeeked = () => {
         if (started || token !== playTokenRef.current) return;
+        // Wait if still seeking unless fallback forces play cleanly
+        if (vid.seeking) return;
+
         started = true;
         vid.removeEventListener('seeked', onSeeked);
         clearTimeout(seekFallbackRef.current);
@@ -126,6 +148,11 @@ export default function SpatialShowcase({ revealed }) {
 
         function monitor() {
           if (token !== playTokenRef.current) return;
+          if (vid.seeking) {
+            animFrameRef.current = requestAnimationFrame(monitor);
+            return;
+          }
+
           const cur = vid.currentTime;
           const progress = Math.max(0, Math.min(1, (cur - startTime) / span));
 
@@ -147,17 +174,41 @@ export default function SpatialShowcase({ revealed }) {
       };
 
       vid.addEventListener('seeked', onSeeked);
-      if (Math.abs(vid.currentTime - startTime) < 0.03) {
+      if (Math.abs(vid.currentTime - startTime) < 0.04 && !vid.seeking) {
         onSeeked();
       } else {
         vid.currentTime = startTime;
-        seekFallbackRef.current = setTimeout(onSeeked, 300);
+        seekFallbackRef.current = setTimeout(() => {
+          if (!started && token === playTokenRef.current) {
+            started = true;
+            vid.removeEventListener('seeked', onSeeked);
+            vid.muted = true;
+            vid.playbackRate = 0.88;
+            vid.play().catch(() => {});
+            const monitorFallback = () => {
+              if (token !== playTokenRef.current) return;
+              if (vid.seeking) {
+                animFrameRef.current = requestAnimationFrame(monitorFallback);
+                return;
+              }
+              if (vid.currentTime >= endTime - 0.02 || vid.ended) {
+                vid.pause();
+                vid.playbackRate = 0.88;
+                return;
+              }
+              animFrameRef.current = requestAnimationFrame(monitorFallback);
+            };
+            animFrameRef.current = requestAnimationFrame(monitorFallback);
+          }
+        }, 700);
       }
     };
 
     if (vid.readyState >= 1 && vid.duration) {
       runAfterMeta();
     } else {
+      vid.load();
+      vid.play().catch(() => {});
       vid.addEventListener('loadedmetadata', runAfterMeta, { once: true });
     }
   }
@@ -181,7 +232,7 @@ export default function SpatialShowcase({ revealed }) {
       setVideoStep(targetStep);
       setTimeout(() => {
         if (activeRoomRef.current === 1) playPartSmoothly(targetStep);
-      }, 360);
+      }, 320);
     } else {
       setBusyFor(850);
       ++playTokenRef.current;
@@ -229,6 +280,9 @@ export default function SpatialShowcase({ revealed }) {
   }
 
   useEffect(() => {
+    videoRef.current?.load();
+    primeVideo();
+
     const isInteractive = (target) =>
       Boolean(
         window.location.pathname !== '/' ||
@@ -246,6 +300,7 @@ export default function SpatialShowcase({ revealed }) {
     };
 
     const onWheel = (e) => {
+      primeVideo();
       if (isInteractive(e.target) || Math.abs(e.deltaY) < 4) return;
       if (canInternalScroll(e.deltaY)) return;
       e.preventDefault();
@@ -253,6 +308,7 @@ export default function SpatialShowcase({ revealed }) {
     };
 
     const onTouchStart = (e) => {
+      primeVideo();
       if (isInteractive(e.target) || e.touches.length !== 1) return;
       touchStartYRef.current = e.touches[0].clientY;
       touchTriggeredRef.current = false;
@@ -306,7 +362,6 @@ export default function SpatialShowcase({ revealed }) {
     const dx = (r.camCol - target.camCol) * 100;
     const dy = (r.camRow - target.camRow) * 100;
 
-    // Restored depth-zoom & blur transition for Testimonials (Room 3) <-> Review (Room 4)
     if (idx === 3) {
       const inBgBehindReview = activeRoom === 4;
       const isVisible = activeRoom === 3 || activeRoom === 4 || prevRoomRef.current === 3;
@@ -518,9 +573,17 @@ export default function SpatialShowcase({ revealed }) {
           <video
             ref={videoRef}
             src="/static/burger_prep.mp4"
+            autoPlay
             muted
             playsInline
             preload="auto"
+            onPlaying={() => {
+              const v = videoRef.current;
+              if (v && activeRoomRef.current !== 1) {
+                v.pause();
+                v.currentTime = 0;
+              }
+            }}
             style={{
               height: 'min(82dvh, 88vw)',
               width: 'auto',
