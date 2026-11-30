@@ -55,10 +55,7 @@ function withSecurityHeaders(response, pathname, isHttps, nonce) {
   headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
 
   if (isHttps) {
-    headers.set(
-      'Strict-Transport-Security',
-      'max-age=63072000; includeSubDomains; preload'
-    );
+    headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
   }
   if (pathname.startsWith('/admin') || pathname.startsWith('/api/')) {
     headers.set('X-Robots-Tag', 'noindex, nofollow');
@@ -71,14 +68,72 @@ function withSecurityHeaders(response, pathname, isHttps, nonce) {
   });
 }
 
+function generateSitemapXml(origin) {
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>${origin}/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>${origin}/menu</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>${origin}/review</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>${origin}/report-a-bug</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+</urlset>`.trim();
+}
+
+function generateRobotsTxt(origin) {
+  return `User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api/
+
+Sitemap: ${origin}/sitemap.xml`.trim();
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const isHttps = url.protocol === 'https:';
-    const nonce = createNonce();
 
+    // 1. Direct Sitemap & Robots endpoints (Always returns pure XML/TXT, never HTML!)
+    if (url.pathname === '/sitemap.xml') {
+      return new Response(generateSitemapXml(url.origin), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/xml; charset=utf-8',
+          'Cache-Control': 'public, max-age=3600',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      });
+    }
+
+    if (url.pathname === '/robots.txt') {
+      return new Response(generateRobotsTxt(url.origin), {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Cache-Control': 'public, max-age=3600',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      });
+    }
+
+    // 2. Reject XML POST request attacks on API endpoints
     const reqCt = (request.headers.get('Content-Type') || '').toLowerCase();
-    if (reqCt.includes('xml')) {
+    if (reqCt.includes('xml') && request.method === 'POST') {
       return withSecurityHeaders(
         new Response(JSON.stringify({ error: 'Unsupported media type.' }), {
           status: 415,
@@ -86,35 +141,44 @@ export default {
         }),
         url.pathname,
         isHttps,
-        nonce
+        createNonce()
       );
     }
 
-    let response;
+    // 3. API Routes
     if (url.pathname === '/api/config' && request.method === 'GET') {
-      response = await handleConfig({ request, env, ctx });
-    } else if (url.pathname === '/api/order' && request.method === 'POST') {
-      response = await handleOrder({ request, env, ctx });
-    } else if (url.pathname === '/api/review' && request.method === 'POST') {
-      response = await handleReview({ request, env, ctx });
-    } else if (url.pathname === '/api/bug' && request.method === 'POST') {
-      response = await handleBug({ request, env, ctx });
-    } else if (url.pathname === '/api/admin/login' && request.method === 'POST') {
-      response = await handleAdminLogin({ request, env, ctx });
-    } else if (url.pathname === '/api/admin/logout' && request.method === 'POST') {
-      response = await handleAdminLogout({ request, env, ctx });
-    } else if (url.pathname === '/api/admin/orders' && request.method === 'GET') {
-      response = await handleAdminOrders({ request, env, ctx });
-    } else if (url.pathname === '/api/admin/dispatch' && request.method === 'POST') {
-      response = await handleAdminDispatch({ request, env, ctx });
-    } else {
-      response = await env.ASSETS.fetch(request);
-      const resCt = (response.headers.get('Content-Type') || '').toLowerCase();
-      if (resCt.includes('text/html')) {
-        response = new HTMLRewriter()
-          .on('script', new NonceInjector(nonce))
-          .transform(response);
-      }
+      return handleConfig({ request, env, ctx });
+    }
+    if (url.pathname === '/api/order' && request.method === 'POST') {
+      return handleOrder({ request, env, ctx });
+    }
+    if (url.pathname === '/api/review' && request.method === 'POST') {
+      return handleReview({ request, env, ctx });
+    }
+    if (url.pathname === '/api/bug' && request.method === 'POST') {
+      return handleBug({ request, env, ctx });
+    }
+    if (url.pathname === '/api/admin/login' && request.method === 'POST') {
+      return handleAdminLogin({ request, env, ctx });
+    }
+    if (url.pathname === '/api/admin/logout' && request.method === 'POST') {
+      return handleAdminLogout({ request, env, ctx });
+    }
+    if (url.pathname === '/api/admin/orders' && request.method === 'GET') {
+      return handleAdminOrders({ request, env, ctx });
+    }
+    if (url.pathname === '/api/admin/dispatch' && request.method === 'POST') {
+      return handleAdminDispatch({ request, env, ctx });
+    }
+
+    // 4. Static frontend with CSP Nonce injection
+    const nonce = createNonce();
+    let response = await env.ASSETS.fetch(request);
+    const resCt = (response.headers.get('Content-Type') || '').toLowerCase();
+    if (resCt.includes('text/html')) {
+      response = new HTMLRewriter()
+        .on('script', new NonceInjector(nonce))
+        .transform(response);
     }
 
     return withSecurityHeaders(response, url.pathname, isHttps, nonce);
