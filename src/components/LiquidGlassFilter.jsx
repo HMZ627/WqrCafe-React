@@ -1,19 +1,19 @@
 import React, { useEffect } from 'react';
 
-// Pure gradient vector map (zero inner <feGaussianBlur> filter for fast 60fps GPU refraction)
+// Fast pure-gradient vector lens map with narrow 7% edge bezel (no inner SVG blur)
 const LENS_MAP_SVG = encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">
     <defs>
       <linearGradient id="rx" x1="0%" y1="0%" x2="100%" y2="0%">
         <stop offset="0%" stop-color="rgb(255,0,0)"/>
-        <stop offset="16%" stop-color="rgb(128,0,0)"/>
-        <stop offset="84%" stop-color="rgb(128,0,0)"/>
+        <stop offset="7%" stop-color="rgb(128,0,0)"/>
+        <stop offset="93%" stop-color="rgb(128,0,0)"/>
         <stop offset="100%" stop-color="rgb(0,0,0)"/>
       </linearGradient>
       <linearGradient id="gy" x1="0%" y1="0%" x2="0%" y2="100%">
         <stop offset="0%" stop-color="rgb(0,255,0)"/>
-        <stop offset="16%" stop-color="rgb(0,128,0)"/>
-        <stop offset="84%" stop-color="rgb(0,128,0)"/>
+        <stop offset="7%" stop-color="rgb(0,128,0)"/>
+        <stop offset="93%" stop-color="rgb(0,128,0)"/>
         <stop offset="100%" stop-color="rgb(0,0,0)"/>
       </linearGradient>
     </defs>
@@ -68,13 +68,54 @@ export default function LiquidGlassFilter() {
             preserveAspectRatio="none"
             result="lensMap"
           />
+
+          {/* RGB edge prism split (active only inside outer 7% edge bezel; 0 in flat center) */}
           <feDisplacementMap
             in="SourceGraphic"
             in2="lensMap"
-            scale="0.18"
+            scale="0.07"
             xChannelSelector="R"
             yChannelSelector="G"
+            result="dispR"
           />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="lensMap"
+            scale="0.13"
+            xChannelSelector="R"
+            yChannelSelector="G"
+            result="dispG"
+          />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="lensMap"
+            scale="0.20"
+            xChannelSelector="R"
+            yChannelSelector="G"
+            result="dispB"
+          />
+
+          <feColorMatrix
+            in="dispR"
+            type="matrix"
+            values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"
+            result="chR"
+          />
+          <feColorMatrix
+            in="dispG"
+            type="matrix"
+            values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0"
+            result="chG"
+          />
+          <feColorMatrix
+            in="dispB"
+            type="matrix"
+            values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"
+            result="chB"
+          />
+
+          <feBlend in="chR" in2="chG" mode="screen" result="chRG" />
+          <feBlend in="chRG" in2="chB" mode="screen" />
         </filter>
       </defs>
     </svg>
