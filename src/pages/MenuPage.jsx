@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { MENU_ITEMS, useApp } from '../context/AppContext';
 import OrderButton from '../components/OrderButton';
+import PageFooter from '../components/PageFooter';
 
 export default function MenuPage() {
   const { cartItems, addToCart, setIsCheckoutOpen } = useApp();
@@ -118,6 +119,8 @@ export default function MenuPage() {
           </div>
         ))}
       </div>
+
+      <PageFooter />
     </div>
   );
 }
