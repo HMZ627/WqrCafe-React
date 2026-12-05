@@ -32,20 +32,17 @@ export default function IntroOverlay({ onRevealReady }) {
     }
 
     vid.muted = true;
-    // Handle case where cached video is already ready before onCanPlay attaches
     if (vid.readyState >= 2) {
       setVideoReady(true);
     }
     vid.play().catch(() => {});
 
-    // If playback hasn't actually progressed after 3s (e.g. blocked autoplay / stalled), reveal site cleanly
     const stallTimer = setTimeout(() => {
       if (!finishedRef.current && (vid.paused || vid.currentTime < 0.05 || vid.readyState < 2)) {
         finishIntro();
       }
     }, 3000);
 
-    // Hard ceiling so user can never be trapped behind intro overlay
     const maxTimer = setTimeout(() => {
       if (!finishedRef.current) {
         finishIntro();
@@ -135,8 +132,8 @@ export default function IntroOverlay({ onRevealReady }) {
             className="wf-btn"
             style={{
               position: 'absolute',
-              bottom: '28px',
-              right: '28px',
+              bottom: '20px',
+              right: '20px',
               zIndex: 5,
             }}
           >
