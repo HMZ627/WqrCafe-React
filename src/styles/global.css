@@ -61,15 +61,21 @@ button {
   cursor: pointer;
 }
 
-/* Lightweight Smoked Navbar */
+/* Frosted Navbar (blurs page contents passing behind it) */
 .wf-navbar {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   z-index: 1000;
-  background: rgba(14, 13, 10, 0.86);
-  border-bottom: 1px solid rgba(255, 246, 220, 0.2);
+  background: linear-gradient(
+    180deg,
+    rgba(22, 19, 15, 0.72) 0%,
+    rgba(14, 13, 10, 0.56) 100%
+  );
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border-bottom: 1px solid rgba(255, 246, 220, 0.22);
   padding: 10px 24px;
   box-shadow:
     0 12px 36px rgba(0, 0, 0, 0.42),
