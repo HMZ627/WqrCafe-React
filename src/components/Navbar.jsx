@@ -172,7 +172,7 @@ export default function Navbar() {
                         setIsCheckoutOpen(true);
                       }}
                     >
-                      Order
+                      Confirm Order
                     </OrderButton>
                   </>
                 )}
