@@ -587,11 +587,41 @@ html.wf-liquid-supported .wf-no-edge-distort,
   filter: brightness(1.15);
 }
 
-/* Menu Grid */
+/* ============================================================================
+   Menu Grid & Separate Card Sections with Fixed-Height Bottom Buttons
+   ============================================================================ */
 .wf-menu-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 2rem;
+  align-items: stretch;
+}
+
+.wf-menu-card-flex {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.wf-menu-motion-inner {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  height: 100%;
+}
+
+.wf-menu-sec-media {
+  width: 100%;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 246, 220, 0.14);
+}
+
+.wf-menu-img {
+  width: 100%;
+  height: 230px;
+  object-fit: cover;
+  border-radius: 12px;
+  display: block;
 }
 
 .wf-menu-placeholder {
@@ -605,6 +635,65 @@ html.wf-liquid-supported .wf-no-edge-distort,
   font-family: 'Lobster', cursive;
   font-size: 2rem;
   color: var(--wf-gold-bright);
+}
+
+.wf-menu-sec-header {
+  padding: 14px 0;
+  border-bottom: 1px solid rgba(255, 246, 220, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.wf-menu-item-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: var(--wf-cream);
+}
+
+.wf-menu-price-pill {
+  display: inline-block;
+  background: rgba(212, 175, 55, 0.14);
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  color: var(--wf-gold-bright);
+  font-weight: 700;
+  padding: 0.28rem 0.85rem;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+
+.wf-menu-sec-desc {
+  flex: 1;
+  padding: 14px 0 18px 0;
+}
+
+.wf-menu-desc-text {
+  color: var(--wf-cream-muted);
+  font-size: 0.94rem;
+  line-height: 1.58;
+  margin: 0;
+}
+
+.wf-menu-sec-actions {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 246, 220, 0.14);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.wf-menu-sec-actions .wf-order-btn,
+.wf-menu-sec-actions .wf-btn,
+.wf-menu-sec-actions .wf-btn-gold {
+  height: 48px;
+  min-height: 48px;
+  padding: 0 16px;
+  width: 100%;
+  border-radius: 12px;
 }
 
 /* Policies Grid & Typography */
