@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
+import { useApp } from '../context/AppContext';
 import TestimonialsBox from './TestimonialsBox';
 import ReviewForm from './ReviewForm';
 import OrderButton from './OrderButton';
+import PageFooter from './PageFooter';
 
 const ROOMS = [
   { camCol: 0, camRow: 0, hudCol: 0, hudRow: 0, title: 'Quote', dir: 'Next ↓' },
@@ -58,6 +60,7 @@ const VIDEO_SECTIONS = [
 
 export default function SpatialShowcase({ revealed }) {
   const navigate = useNavigate();
+  const { setIsBgPaused } = useApp();
   const [activeRoom, setActiveRoom] = useState(0);
   const [videoStep, setVideoStep] = useState(0);
 
@@ -66,6 +69,7 @@ export default function SpatialShowcase({ revealed }) {
   const videoStepRef = useRef(0);
   const isBusyRef = useRef(false);
   const busyTimerRef = useRef(null);
+  const slideBgTimerRef = useRef(null);
   const videoRef = useRef(null);
   const videoPrimedRef = useRef(false);
   const animFrameRef = useRef(null);
@@ -81,6 +85,10 @@ export default function SpatialShowcase({ revealed }) {
 
   activeRoomRef.current = activeRoom;
   videoStepRef.current = videoStep;
+
+  useEffect(() => {
+    return () => setIsBgPaused(false);
+  }, [setIsBgPaused]);
 
   function setBusyFor(ms) {
     clearTimeout(busyTimerRef.current);
@@ -126,7 +134,6 @@ export default function SpatialShowcase({ revealed }) {
       const endTime = Math.min(duration - 0.04, s.endPct * duration);
       const curNow = vid.currentTime;
 
-      // Play sequentially from currentTime without seeking when advancing forward
       const alreadyBeforeTarget =
         curNow >= Math.max(0, startTime - 1.0) && curNow < endTime - 0.05;
 
@@ -214,6 +221,10 @@ export default function SpatialShowcase({ revealed }) {
     prevRoomRef.current = prev;
     setActiveRoom(nextRoom);
 
+    clearTimeout(slideBgTimerRef.current);
+    // Pause GhostFibers during active 2D room slides & permanently while in Room 1 (Craft video)
+    setIsBgPaused(true);
+
     if (nextRoom === 1) {
       setBusyFor(700);
       const targetStep = prev === 0 ? 0 : videoStepRef.current;
@@ -227,6 +238,9 @@ export default function SpatialShowcase({ revealed }) {
       cancelAnimationFrame(animFrameRef.current);
       clearTimeout(seekFallbackRef.current);
       videoRef.current?.pause();
+      slideBgTimerRef.current = setTimeout(() => {
+        if (activeRoomRef.current !== 1) setIsBgPaused(false);
+      }, 900);
     }
   }
 
@@ -338,6 +352,7 @@ export default function SpatialShowcase({ revealed }) {
       window.removeEventListener('touchend', onTouchEnd, { capture: true });
       cancelAnimationFrame(animFrameRef.current);
       clearTimeout(busyTimerRef.current);
+      clearTimeout(slideBgTimerRef.current);
       clearTimeout(seekFallbackRef.current);
     };
   }, []);
@@ -381,13 +396,12 @@ export default function SpatialShowcase({ revealed }) {
         left: 0,
         width: '100vw',
         height: '100dvh',
-        transform: `translate3d(${dx}vw, ${dy}dvh, 0) scale(${isActive ? 1 : 1.18})`,
-        ...(isActive ? {} : { filter: 'blur(18px)' }),
+        transform: `translate3d(${dx}vw, ${dy}dvh, 0) scale(${isActive ? 1 : 1.16})`,
         opacity: isActive ? 1 : 0,
         visibility: isVisible ? 'visible' : 'hidden',
         pointerEvents: isActive ? 'auto' : 'none',
         transition:
-          'transform 0.88s cubic-bezier(0.22, 1, 0.36, 1), filter 0.82s ease, opacity 0.78s ease',
+          'transform 0.82s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.68s ease',
         willChange: 'transform',
         zIndex: 14,
         background: 'transparent',
@@ -748,10 +762,11 @@ export default function SpatialShowcase({ revealed }) {
         </div>
       </section>
 
-      {/* Room (1, 2) Foreground Depth Layer: Submit Review */}
+      {/* Room (1, 2) Foreground Depth Layer: Submit Review + Main Page Footer */}
       <section ref={room4Ref} className="wf-room-section" style={roomStyle(4)}>
         <div className="wf-room-inner">
           <ReviewForm noEdgeDistort={true} />
+          <PageFooter />
         </div>
       </section>
 
