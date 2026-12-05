@@ -54,6 +54,7 @@ export function AppProvider({ children }) {
   const [confirmedOrderId, setConfirmedOrderId] = useState(null);
   const [reviews, setReviews] = useState(INITIAL_REVIEWS);
   const [introDone, setIntroDone] = useState(false);
+  const [isBgPaused, setIsBgPaused] = useState(false);
   const [savedCustomer, setSavedCustomer] = useState(() => {
     try {
       const raw = sessionStorage.getItem('wf_saved_customer');
@@ -128,6 +129,8 @@ export function AppProvider({ children }) {
         addLiveReview,
         introDone,
         setIntroDone,
+        isBgPaused,
+        setIsBgPaused,
       }}
     >
       {children}
