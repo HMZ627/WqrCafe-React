@@ -51,7 +51,8 @@ export default function TestimonialsBox() {
       background:
         'linear-gradient(135deg, rgba(255, 250, 236, 0.08) 0%, rgba(255, 248, 228, 0.02) 55%, rgba(255, 235, 180, 0.05) 100%)',
       border: '1px solid rgba(255, 246, 220, 0.24)',
-      transition: 'transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease',
+      transition:
+        'transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s ease, filter 0.65s ease',
       willChange: 'transform, opacity',
       cursor: 'pointer',
       textShadow: '0 2px 14px rgba(0, 0, 0, 0.92), 0 0 6px rgba(0, 0, 0, 0.85)',
@@ -61,6 +62,7 @@ export default function TestimonialsBox() {
       return {
         ...base,
         transform: 'translate(-50%, -50%) scale(1) rotateX(0deg)',
+        filter: 'blur(0px)',
         opacity: 1,
         zIndex: 5,
         borderColor: 'rgba(255, 246, 220, 0.4)',
@@ -71,16 +73,18 @@ export default function TestimonialsBox() {
     if (pos === -1) {
       return {
         ...base,
-        transform: 'translate(-50%, -138%) scale(0.86) rotateX(16deg)',
-        opacity: 0.35,
+        transform: 'translate(-50%, -138%) scale(0.86) rotateX(16deg) skewX(-1.5deg)',
+        filter: 'blur(2.5px)',
+        opacity: 0.45,
         zIndex: 3,
       };
     }
     if (pos === 1) {
       return {
         ...base,
-        transform: 'translate(-50%, 38%) scale(0.86) rotateX(-16deg)',
-        opacity: 0.35,
+        transform: 'translate(-50%, 38%) scale(0.86) rotateX(-16deg) skewX(1.5deg)',
+        filter: 'blur(2.5px)',
+        opacity: 0.45,
         zIndex: 3,
       };
     }
@@ -88,7 +92,8 @@ export default function TestimonialsBox() {
       return {
         ...base,
         transform: 'translate(-50%, -215%) scale(0.74) rotateX(24deg)',
-        opacity: 0.12,
+        filter: 'blur(4.5px)',
+        opacity: 0.14,
         zIndex: 1,
       };
     }
@@ -96,7 +101,8 @@ export default function TestimonialsBox() {
       return {
         ...base,
         transform: 'translate(-50%, 115%) scale(0.74) rotateX(-24deg)',
-        opacity: 0.12,
+        filter: 'blur(4.5px)',
+        opacity: 0.14,
         zIndex: 1,
       };
     }
