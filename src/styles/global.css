@@ -644,7 +644,7 @@ html.wf-liquid-supported .wf-no-edge-distort,
   color: var(--wf-cream);
 }
 
-/* Page Footer (Horizontal Divider Line + Policies Button) */
+/* Page Footer (Horizontal Divider Line + Right-Aligned Policies Button) */
 .wf-footer-wrap {
   width: 100%;
   max-width: 1180px;
@@ -665,7 +665,7 @@ html.wf-liquid-supported .wf-no-edge-distort,
 
 .wf-footer-inner {
   display: flex;
-  justify-content: center;
+  justify-content: flex-end;
   align-items: center;
 }
 
