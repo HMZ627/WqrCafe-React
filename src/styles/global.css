@@ -70,7 +70,7 @@ button {
   z-index: 1000;
   background: rgba(14, 13, 10, 0.86);
   border-bottom: 1px solid rgba(255, 246, 220, 0.2);
-  padding: 0.65rem 2.2rem;
+  padding: 10px 24px;
   box-shadow:
     0 12px 36px rgba(0, 0, 0, 0.42),
     inset 0 -1px 0 rgba(255, 255, 255, 0.1);
@@ -117,7 +117,7 @@ button {
 }
 
 /* ============================================================================
-   Standard & Gold Buttons (Left-to-Right White Flash + Light-Up on Hover)
+   Concentric Buttons (12px radius matches 30px card - 18px padding = 12px)
    ============================================================================ */
 .wf-btn {
   position: relative;
@@ -128,8 +128,8 @@ button {
   background: linear-gradient(135deg, rgba(38, 34, 27, 0.85), rgba(20, 18, 14, 0.85));
   color: var(--wf-cream);
   border: 1px solid rgba(255, 246, 220, 0.24);
-  border-radius: 999px;
-  padding: 0.52rem 1.1rem;
+  border-radius: 12px;
+  padding: 0.62rem 1.15rem;
   font-weight: 600;
   font-size: 0.92rem;
   white-space: nowrap;
@@ -157,8 +157,8 @@ button {
   background: linear-gradient(135deg, #d4af37, #b88e24);
   color: #121212;
   border: none;
-  border-radius: 999px;
-  padding: 0.56rem 1.25rem;
+  border-radius: 12px;
+  padding: 0.65rem 1.35rem;
   font-weight: 700;
   font-size: 0.95rem;
   letter-spacing: 0.3px;
@@ -224,7 +224,7 @@ MIT License, Copyright (c) nima-mollazadeh (XoCode)
   border: none;
   background: linear-gradient(45deg, #b88e24, #ffc204, #f0ca5a, #9a7010);
   padding: 14px 25px;
-  border-radius: 10px;
+  border-radius: 12px;
   font-size: 1.05rem;
   font-weight: 700;
   letter-spacing: 0.4px;
@@ -245,7 +245,7 @@ MIT License, Copyright (c) nima-mollazadeh (XoCode)
   inset: 1.5px;
   z-index: 0;
   background: #141311;
-  border-radius: 9px;
+  border-radius: 10.5px;
   transition: opacity 0.5s ease;
 }
 
@@ -259,7 +259,7 @@ MIT License, Copyright (c) nima-mollazadeh (XoCode)
   inset: 0px;
   z-index: -1;
   background: linear-gradient(45deg, #b88e24, #ffc204, #f0ca5a, #9a7010);
-  border-radius: 9px;
+  border-radius: 12px;
   transition: opacity 0.5s ease;
   opacity: 0;
   filter: blur(20px);
@@ -287,7 +287,7 @@ MIT License, Copyright (c) nima-mollazadeh (XoCode)
   position: relative;
   width: 48px;
   height: 48px;
-  border-radius: 14px;
+  border-radius: 12px;
   background: linear-gradient(135deg, rgba(38, 34, 27, 0.88), rgba(20, 18, 14, 0.88));
   border: 1px solid rgba(255, 246, 220, 0.28);
   display: flex;
@@ -333,7 +333,7 @@ MIT License, Copyright (c) nima-mollazadeh (XoCode)
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.7);
 }
 
-/* Frosted Basket Container */
+/* Frosted Basket Container (Concentric: 30px radius - 18px padding = 12px inner button radius) */
 .wf-bag-popover {
   position: absolute;
   top: 58px;
@@ -347,8 +347,8 @@ MIT License, Copyright (c) nima-mollazadeh (XoCode)
   backdrop-filter: blur(18px) saturate(145%);
   -webkit-backdrop-filter: blur(18px) saturate(145%);
   border: 1px solid rgba(255, 246, 220, 0.34);
-  border-radius: 22px;
-  padding: 1.2rem;
+  border-radius: 30px;
+  padding: 18px;
   box-shadow:
     0 24px 60px rgba(0, 0, 0, 0.8),
     inset 0 1px 1px rgba(255, 255, 255, 0.32);
@@ -377,7 +377,7 @@ MIT License, Copyright (c) nima-mollazadeh (XoCode)
   overflow: hidden;
   width: 32px;
   height: 32px;
-  border-radius: 9px;
+  border-radius: 12px;
   background: rgba(255, 250, 236, 0.1);
   color: var(--wf-cream);
   border: 1px solid rgba(255, 246, 220, 0.24);
@@ -427,7 +427,7 @@ MIT License, Copyright (c) nima-mollazadeh (XoCode)
 }
 
 /* ============================================================================
-   Fast Narrow-Edge Prismatic Liquid Glass Containers
+   Concentric Liquid Glass Containers (30px outer - 18px padding = 12px inner)
    ============================================================================ */
 .wf-card,
 .wf-glass {
@@ -436,8 +436,8 @@ MIT License, Copyright (c) nima-mollazadeh (XoCode)
   backdrop-filter: var(--wf-glass-blur);
   -webkit-backdrop-filter: var(--wf-glass-blur);
   border: 1px solid var(--wf-border);
-  border-radius: 28px;
-  padding: 1.65rem;
+  border-radius: 30px;
+  padding: 18px;
   box-shadow: var(--wf-glass-shadow);
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.94), 0 0 6px rgba(0, 0, 0, 0.88);
 }
@@ -512,7 +512,7 @@ html.wf-liquid-supported .wf-no-edge-distort,
   background: rgba(185, 56, 56, 0.34);
   border: 1px solid rgba(235, 110, 110, 0.55);
   color: #ffe2e2;
-  border-radius: 14px;
+  border-radius: 12px;
   padding: 0.85rem 1rem;
   font-size: 0.9rem;
   margin-bottom: 1rem;
@@ -523,14 +523,14 @@ html.wf-liquid-supported .wf-no-edge-distort,
   background: rgba(45, 38, 20, 0.68);
   border: 1px solid rgba(240, 202, 90, 0.5);
   color: var(--wf-cream);
-  border-radius: 14px;
+  border-radius: 12px;
   padding: 0.85rem 1rem;
   font-size: 0.92rem;
   margin-bottom: 1rem;
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2);
 }
 
-/* Modal Backdrop & Frosted Cart/Checkout Dialog */
+/* Modal Backdrop & Frosted Cart/Checkout Dialog (32px outer - 20px padding = 12px inner) */
 .wf-modal-backdrop {
   position: fixed;
   inset: 0;
@@ -555,8 +555,8 @@ html.wf-liquid-supported .wf-no-edge-distort,
   backdrop-filter: blur(20px) saturate(145%);
   -webkit-backdrop-filter: blur(20px) saturate(145%);
   border: 1px solid rgba(255, 246, 220, 0.32);
-  border-radius: 26px;
-  padding: 1.7rem 1.85rem;
+  border-radius: 32px;
+  padding: 20px;
   box-shadow:
     0 30px 90px rgba(0, 0, 0, 0.85),
     inset 0 1px 1px rgba(255, 255, 255, 0.32);
@@ -566,14 +566,14 @@ html.wf-liquid-supported .wf-no-edge-distort,
 
 .wf-modal-close {
   position: absolute;
-  top: 16px;
-  right: 16px;
+  top: 20px;
+  right: 20px;
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 246, 220, 0.24);
   color: var(--wf-cream);
   width: 34px;
   height: 34px;
-  border-radius: 50%;
+  border-radius: 12px;
   font-size: 1rem;
   display: flex;
   align-items: center;
@@ -596,7 +596,7 @@ html.wf-liquid-supported .wf-no-edge-distort,
 
 .wf-menu-placeholder {
   height: 230px;
-  border-radius: 14px;
+  border-radius: 12px;
   background: radial-gradient(circle at 50% 35%, rgba(212, 175, 55, 0.14), rgba(255, 250, 236, 0.02) 75%);
   border: 1px dashed rgba(255, 246, 220, 0.28);
   display: flex;
@@ -755,6 +755,7 @@ html.wf-liquid-supported .wf-no-edge-distort,
 .wf-dispatch-btn {
   padding: 0.38rem 0.9rem;
   font-size: 0.82rem;
+  border-radius: 12px;
 }
 
 .wf-search-highlight {
