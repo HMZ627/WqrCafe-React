@@ -1,5 +1,6 @@
 import React from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
+import { useApp } from './context/AppContext';
 import GhostFibers from './components/GhostFibers';
 import LiquidGlassFilter from './components/LiquidGlassFilter';
 import Navbar from './components/Navbar';
@@ -9,6 +10,7 @@ import HomePage from './pages/HomePage';
 import MenuPage from './pages/MenuPage';
 import ReviewPage from './pages/ReviewPage';
 import BugPage from './pages/BugPage';
+import PoliciesPage from './pages/PoliciesPage';
 import AdminPage from './pages/AdminPage';
 import NotFoundPage from './pages/NotFoundPage';
 
@@ -30,6 +32,7 @@ class SafeBoundary extends React.Component {
 
 export default function App() {
   const { pathname } = useLocation();
+  const { isBgPaused } = useApp();
   const isAdmin = pathname.startsWith('/admin');
 
   return (
@@ -45,6 +48,7 @@ export default function App() {
             speed={0.55}
             intensity={0.78}
             mouseInfluence={0.55}
+            paused={isBgPaused}
           />
         </SafeBoundary>
       )}
@@ -67,6 +71,7 @@ export default function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/menu" element={<MenuPage />} />
             <Route path="/review" element={<ReviewPage />} />
+            <Route path="/policies" element={<PoliciesPage />} />
             <Route path="/report-a-bug" element={<BugPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="*" element={<NotFoundPage />} />
