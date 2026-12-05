@@ -69,25 +69,31 @@ function withSecurityHeaders(response, pathname, isHttps, nonce) {
 }
 
 function generateSitemapXml(origin) {
+  const base = origin.replace(/\/+$/, '');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>${origin}/</loc>
+    <loc>${base}/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>${origin}/menu</loc>
+    <loc>${base}/menu</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>${origin}/review</loc>
+    <loc>${base}/review</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>${origin}/report-a-bug</loc>
+    <loc>${base}/policies</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>${base}/report-a-bug</loc>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
@@ -95,12 +101,13 @@ function generateSitemapXml(origin) {
 }
 
 function generateRobotsTxt(origin) {
+  const base = origin.replace(/\/+$/, '');
   return `User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /api/
 
-Sitemap: ${origin}/sitemap.xml`.trim();
+Sitemap: ${base}/sitemap.xml`.trim();
 }
 
 export default {
@@ -108,7 +115,6 @@ export default {
     const url = new URL(request.url);
     const isHttps = url.protocol === 'https:';
 
-    // 1. Direct Sitemap & Robots endpoints (Always returns pure XML/TXT, never HTML!)
     if (url.pathname === '/sitemap.xml') {
       return new Response(generateSitemapXml(url.origin), {
         status: 200,
@@ -131,7 +137,6 @@ export default {
       });
     }
 
-    // 2. Reject XML POST request attacks on API endpoints
     const reqCt = (request.headers.get('Content-Type') || '').toLowerCase();
     if (reqCt.includes('xml') && request.method === 'POST') {
       return withSecurityHeaders(
@@ -145,7 +150,6 @@ export default {
       );
     }
 
-    // 3. API Routes
     if (url.pathname === '/api/config' && request.method === 'GET') {
       return handleConfig({ request, env, ctx });
     }
@@ -171,7 +175,6 @@ export default {
       return handleAdminDispatch({ request, env, ctx });
     }
 
-    // 4. Static frontend with CSP Nonce injection
     const nonce = createNonce();
     let response = await env.ASSETS.fetch(request);
     const resCt = (response.headers.get('Content-Type') || '').toLowerCase();
