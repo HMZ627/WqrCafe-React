@@ -339,23 +339,25 @@ MIT License, Copyright (c) nima-mollazadeh (XoCode)
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.7);
 }
 
+/* Frosted Basket Container (readable smoked glass so text stands out cleanly) */
 .wf-bag-popover {
   position: absolute;
   top: 58px;
   right: 0;
   width: min(360px, 90vw);
-  background: radial-gradient(
-    ellipse 97% 92% at 50% 50%,
-    rgba(20, 18, 14, 0.3) 82%,
-    rgba(255, 244, 214, 0.12) 95%,
-    rgba(255, 240, 195, 0.2) 100%
+  background: linear-gradient(
+    155deg,
+    rgba(28, 25, 19, 0.84) 0%,
+    rgba(16, 14, 11, 0.8) 100%
   );
-  backdrop-filter: blur(6px) saturate(155%);
-  -webkit-backdrop-filter: blur(6px) saturate(155%);
-  border: 1px solid rgba(255, 246, 220, 0.32);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  border: 1px solid rgba(255, 246, 220, 0.34);
   border-radius: 22px;
   padding: 1.2rem;
-  box-shadow: var(--wf-glass-shadow);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.78),
+    inset 0 1px 1px rgba(255, 255, 255, 0.34);
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
   transform-origin: top right;
   z-index: 2000;
@@ -382,7 +384,7 @@ MIT License, Copyright (c) nima-mollazadeh (XoCode)
   width: 32px;
   height: 32px;
   border-radius: 9px;
-  background: rgba(255, 250, 236, 0.08);
+  background: rgba(255, 250, 236, 0.1);
   color: var(--wf-cream);
   border: 1px solid rgba(255, 246, 220, 0.24);
   font-size: 1.05rem;
@@ -460,10 +462,9 @@ MIT License, Copyright (c) nima-mollazadeh (XoCode)
   z-index: 2;
 }
 
-/* Chromium crisp narrow-edge RGB prism refraction */
+/* Chromium crisp narrow-edge RGB prism refraction (Basket stays frosted for readability) */
 html.wf-liquid-supported .wf-card,
 html.wf-liquid-supported .wf-glass,
-html.wf-liquid-supported .wf-bag-popover,
 html.wf-liquid-supported .wf-modal-dialog {
   backdrop-filter: url(#wf-liquid-edge) saturate(150%) brightness(1.05);
 }
