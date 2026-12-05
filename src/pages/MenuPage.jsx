@@ -108,10 +108,10 @@ export default function MenuPage() {
                   className="wf-btn"
                   onClick={() => {
                     addToCart(item.id, 1);
-                    showToast(`Added ${item.name} to your order.`);
+                    showToast(`Added ${item.name} to your cart.`);
                   }}
                 >
-                  Add to Order
+                  Add to cart
                 </button>
               </div>
             </motion.div>
