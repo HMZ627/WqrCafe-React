@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
+import PageFooter from '../components/PageFooter';
 
 export default function BugPage() {
   const [name, setName] = useState('');
@@ -58,7 +59,6 @@ export default function BugPage() {
           <div className={status.type === 'ok' ? 'wf-alert-ok' : 'wf-alert-err'}>{status.msg}</div>
         )}
 
-        {/* .wf-card stays at opacity: 1 so edge distortion works instantly from 0ms */}
         <form className="wf-card" onSubmit={handleSubmit}>
           <motion.div
             initial={{ opacity: 0, y: 12 }}
@@ -95,6 +95,8 @@ export default function BugPage() {
           </motion.div>
         </form>
       </div>
+
+      <PageFooter />
     </div>
   );
 }
