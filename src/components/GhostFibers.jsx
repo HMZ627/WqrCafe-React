@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 
 const VERTEX_SHADER = `#version 300 es
-precision highp float;
+precision mediump float;
 
 in vec4 aParticle;
 
@@ -9,7 +9,6 @@ uniform vec2 uResolution;
 uniform float uTime;
 uniform vec2 uMouse;
 uniform float uMouseInfluence;
-uniform float uDpr;
 
 out float vBokeh;
 out float vAlpha;
@@ -101,22 +100,22 @@ void main() {
   float focalDist = abs(pos.z - 0.08);
   float dof = smoothstep(0.04, 0.62, focalDist);
 
-  float baseSize = (rid > 2.5) ? (3.5 + seed * 8.0) : mix(2.1, 11.5, dof);
-  gl_PointSize = clamp(baseSize * uDpr * (1.0 + vHighlight * 0.45), 1.5, 22.0);
+  float baseSize = (rid > 2.5) ? (2.8 + seed * 5.2) : mix(2.0, 9.5, dof);
+  gl_PointSize = clamp(baseSize * (1.0 + vHighlight * 0.35), 1.5, 14.0);
   gl_Position = vec4(pos.x, pos.y, 0.0, 1.0);
 
   vBokeh = dof;
   vMix = fract(seed * 3.7 + v * 0.5 + 0.5);
 
-  float sharpAlpha = mix(0.72, 0.12, dof);
-  float ribbonFade = (rid > 2.5) ? (0.14 + 0.18 * (1.0 - dof)) : (sharpAlpha + vHighlight * 0.42);
+  float sharpAlpha = mix(0.78, 0.14, dof);
+  float ribbonFade = (rid > 2.5) ? (0.16 + 0.18 * (1.0 - dof)) : (sharpAlpha + vHighlight * 0.42);
   float vEdge = (rid > 2.5) ? 1.0 : smoothstep(0.55, 0.18, abs(v));
 
-  vAlpha = clamp(ribbonFade * edgeFade * vEdge, 0.0, 0.92);
+  vAlpha = clamp(ribbonFade * edgeFade * vEdge, 0.0, 0.95);
 }`;
 
 const FRAGMENT_SHADER = `#version 300 es
-precision highp float;
+precision mediump float;
 
 uniform vec3 uGlowColor;
 uniform vec3 uSecondaryColor;
@@ -143,7 +142,7 @@ void main() {
   vec3 col = mix(baseGold, hotCore, clamp(vHighlight * 0.75, 0.0, 0.85));
 
   float finalAlpha = shape * vAlpha * uIntensity;
-  if (finalAlpha < 0.004) discard;
+  if (finalAlpha < 0.005) discard;
 
   fragColor = vec4(col, finalAlpha);
 }`;
@@ -175,20 +174,20 @@ function buildParticleField() {
 
   function addRibbon(ribbonId, cols, rows) {
     for (let i = 0; i < cols; i++) {
-      const u = (i / (cols - 1)) * 2.7 - 1.35 + (rand() - 0.5) * 0.014;
+      const u = (i / (cols - 1)) * 2.7 - 1.35 + (rand() - 0.5) * 0.016;
       for (let j = 0; j < rows; j++) {
-        const v = j / (rows - 1) - 0.5 + (rand() - 0.5) * 0.025;
+        const v = j / (rows - 1) - 0.5 + (rand() - 0.5) * 0.03;
         pts.push(u, v, ribbonId, rand());
       }
     }
   }
 
-  // Optimized particle count (~3,810 points) for fast smooth compositing
-  addRibbon(0, 105, 16);
-  addRibbon(1, 85, 14);
-  addRibbon(2, 70, 12);
+  // ~1,800 particles: lush ribbon look with drastically lower GPU overdraw
+  addRibbon(0, 72, 11);
+  addRibbon(1, 58, 10);
+  addRibbon(2, 46, 8);
 
-  for (let d = 0; d < 100; d++) {
+  for (let d = 0; d < 60; d++) {
     pts.push(rand() * 2.4 - 1.2, rand() - 0.5, 3, rand());
   }
 
@@ -208,8 +207,8 @@ export default function GhostFibers({
 }) {
   const containerRef = useRef(null);
   const propsRef = useRef({
-    glowColor,
-    secondaryColor,
+    glowRgb: hexToRgb(glowColor),
+    secondaryRgb: hexToRgb(secondaryColor),
     speed,
     intensity,
     mouseInfluence,
@@ -218,8 +217,8 @@ export default function GhostFibers({
   });
 
   propsRef.current = {
-    glowColor,
-    secondaryColor,
+    glowRgb: hexToRgb(glowColor),
+    secondaryRgb: hexToRgb(secondaryColor),
     speed,
     intensity,
     mouseInfluence,
@@ -298,7 +297,6 @@ export default function GhostFibers({
       uTime: gl.getUniformLocation(program, 'uTime'),
       uMouse: gl.getUniformLocation(program, 'uMouse'),
       uMouseInfluence: gl.getUniformLocation(program, 'uMouseInfluence'),
-      uDpr: gl.getUniformLocation(program, 'uDpr'),
       uGlowColor: gl.getUniformLocation(program, 'uGlowColor'),
       uSecondaryColor: gl.getUniformLocation(program, 'uSecondaryColor'),
       uIntensity: gl.getUniformLocation(program, 'uIntensity'),
@@ -308,11 +306,13 @@ export default function GhostFibers({
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
     gl.clearColor(0.035, 0.032, 0.025, 1.0);
 
+    // 0.65x internal buffer cuts GPU fill-rate by ~2.4x with identical smooth ribbon look
+    const RENDER_SCALE = 0.65;
     function updateSize() {
       const cw = container.clientWidth || window.innerWidth;
       const ch = container.clientHeight || window.innerHeight;
-      const w = Math.max(1, Math.floor(cw));
-      const h = Math.max(1, Math.floor(ch));
+      const w = Math.max(1, Math.floor(cw * RENDER_SCALE));
+      const h = Math.max(1, Math.floor(ch * RENDER_SCALE));
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;
         canvas.height = h;
@@ -387,12 +387,17 @@ export default function GhostFibers({
     let animId = null;
     let simTime = 0;
     let lastClock = performance.now();
+    let lastDraw = 0;
 
     function render(now) {
       animId = requestAnimationFrame(render);
       if (contextLost || document.visibilityState === 'hidden') return;
 
-      const dt = Math.min(0.05, (now - lastClock) / 1000);
+      // Cap smoothly to ~30 FPS to slash GPU & backdrop-filter CPU load by 50%+
+      if (now - lastDraw < 32) return;
+      lastDraw = now;
+
+      const dt = Math.min(0.08, (now - lastClock) / 1000);
       lastClock = now;
 
       const p = propsRef.current;
@@ -400,9 +405,9 @@ export default function GhostFibers({
         simTime += dt * p.speed;
       }
 
-      mouse.x += (mouse.tx - mouse.x) * 0.08;
-      mouse.y += (mouse.ty - mouse.y) * 0.08;
-      mouse.boost *= 0.94;
+      mouse.x += (mouse.tx - mouse.x) * 0.12;
+      mouse.y += (mouse.ty - mouse.y) * 0.12;
+      mouse.boost *= 0.9;
 
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.useProgram(program);
@@ -414,13 +419,9 @@ export default function GhostFibers({
         uniforms.uMouseInfluence,
         p.enableMouse ? p.mouseInfluence + mouse.boost : 0.0
       );
-      gl.uniform1f(uniforms.uDpr, 1.0);
       gl.uniform1f(uniforms.uIntensity, p.intensity);
-
-      const gc = hexToRgb(p.glowColor);
-      const sc = hexToRgb(p.secondaryColor);
-      gl.uniform3f(uniforms.uGlowColor, gc[0], gc[1], gc[2]);
-      gl.uniform3f(uniforms.uSecondaryColor, sc[0], sc[1], sc[2]);
+      gl.uniform3f(uniforms.uGlowColor, p.glowRgb[0], p.glowRgb[1], p.glowRgb[2]);
+      gl.uniform3f(uniforms.uSecondaryColor, p.secondaryRgb[0], p.secondaryRgb[1], p.secondaryRgb[2]);
 
       gl.drawArrays(gl.POINTS, 0, totalPoints);
     }
