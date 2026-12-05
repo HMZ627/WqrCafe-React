@@ -67,46 +67,13 @@ export default function LiquidGlassFilter() {
             preserveAspectRatio="none"
             result="lensMap"
           />
-
-          {/* 2-pass Warm vs Cool RGB dispersion (cuts GPU filter cost nearly in half vs 3 passes) */}
+          {/* Single fast GPU displacement pass eliminates scroll lag */}
           <feDisplacementMap
             in="SourceGraphic"
             in2="lensMap"
-            scale="0.06"
+            scale="0.12"
             xChannelSelector="R"
             yChannelSelector="G"
-            result="dispWarm"
-          />
-          <feDisplacementMap
-            in="SourceGraphic"
-            in2="lensMap"
-            scale="0.16"
-            xChannelSelector="R"
-            yChannelSelector="G"
-            result="dispCool"
-          />
-
-          <feColorMatrix
-            in="dispWarm"
-            type="matrix"
-            values="1 0 0 0 0  0 0.5 0 0 0  0 0 0 0 0  0 0 0 1 0"
-            result="chWarm"
-          />
-          <feColorMatrix
-            in="dispCool"
-            type="matrix"
-            values="0 0 0 0 0  0 0.5 0 0 0  0 0 1 0 0  0 0 0 1 0"
-            result="chCool"
-          />
-
-          <feComposite
-            in="chWarm"
-            in2="chCool"
-            operator="arithmetic"
-            k1="0"
-            k2="1"
-            k3="1"
-            k4="0"
           />
         </filter>
       </defs>
