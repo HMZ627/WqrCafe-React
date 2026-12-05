@@ -39,6 +39,7 @@ export default function Navbar() {
     { to: '/', label: 'Home' },
     { to: '/menu', label: 'Menu' },
     { to: '/review', label: 'Review' },
+    { to: '/policies', label: 'Policies' },
     { to: '/report-a-bug', label: 'Report a bug' },
   ];
 
