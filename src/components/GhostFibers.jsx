@@ -100,14 +100,14 @@ void main() {
   float focalDist = abs(pos.z - 0.08);
   float dof = smoothstep(0.04, 0.62, focalDist);
 
-  float baseSize = (rid > 2.5) ? (2.8 + seed * 5.2) : mix(2.0, 9.5, dof);
-  gl_PointSize = clamp(baseSize * (1.0 + vHighlight * 0.35), 1.5, 14.0);
+  float baseSize = (rid > 2.5) ? (2.5 + seed * 4.5) : mix(1.8, 7.8, dof);
+  gl_PointSize = clamp(baseSize * (1.0 + vHighlight * 0.35), 1.3, 11.5);
   gl_Position = vec4(pos.x, pos.y, 0.0, 1.0);
 
   vBokeh = dof;
   vMix = fract(seed * 3.7 + v * 0.5 + 0.5);
 
-  float sharpAlpha = mix(0.78, 0.14, dof);
+  float sharpAlpha = mix(0.8, 0.14, dof);
   float ribbonFade = (rid > 2.5) ? (0.16 + 0.18 * (1.0 - dof)) : (sharpAlpha + vHighlight * 0.42);
   float vEdge = (rid > 2.5) ? 1.0 : smoothstep(0.55, 0.18, abs(v));
 
@@ -142,7 +142,7 @@ void main() {
   vec3 col = mix(baseGold, hotCore, clamp(vHighlight * 0.75, 0.0, 0.85));
 
   float finalAlpha = shape * vAlpha * uIntensity;
-  if (finalAlpha < 0.005) discard;
+  if (finalAlpha < 0.006) discard;
 
   fragColor = vec4(col, finalAlpha);
 }`;
@@ -182,7 +182,6 @@ function buildParticleField() {
     }
   }
 
-  // ~1,800 particles: lush ribbon look with drastically lower GPU overdraw
   addRibbon(0, 72, 11);
   addRibbon(1, 58, 10);
   addRibbon(2, 46, 8);
@@ -306,8 +305,8 @@ export default function GhostFibers({
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
     gl.clearColor(0.035, 0.032, 0.025, 1.0);
 
-    // 0.65x internal buffer cuts GPU fill-rate by ~2.4x with identical smooth ribbon look
-    const RENDER_SCALE = 0.65;
+    // 0.5x internal buffer slashes fill-rate by 4x while keeping soft glowing ribbons smooth
+    const RENDER_SCALE = 0.5;
     function updateSize() {
       const cw = container.clientWidth || window.innerWidth;
       const ch = container.clientHeight || window.innerHeight;
@@ -393,21 +392,23 @@ export default function GhostFibers({
       animId = requestAnimationFrame(render);
       if (contextLost || document.visibilityState === 'hidden') return;
 
-      // Cap smoothly to ~30 FPS to slash GPU & backdrop-filter CPU load by 50%+
-      if (now - lastDraw < 32) return;
-      lastDraw = now;
-
-      const dt = Math.min(0.08, (now - lastClock) / 1000);
-      lastClock = now;
-
       const p = propsRef.current;
-      if (!p.paused) {
-        simTime += dt * p.speed;
+      if (p.paused) {
+        lastClock = now;
+        return;
       }
 
-      mouse.x += (mouse.tx - mouse.x) * 0.12;
-      mouse.y += (mouse.ty - mouse.y) * 0.12;
-      mouse.boost *= 0.9;
+      // ~24 FPS ambient cadence keeps slow drift silky while freeing 60%+ GPU for Liquid Glass & UI
+      if (now - lastDraw < 42) return;
+      lastDraw = now;
+
+      const dt = Math.min(0.09, (now - lastClock) / 1000);
+      lastClock = now;
+      simTime += dt * p.speed;
+
+      mouse.x += (mouse.tx - mouse.x) * 0.14;
+      mouse.y += (mouse.ty - mouse.y) * 0.14;
+      mouse.boost *= 0.88;
 
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.useProgram(program);
