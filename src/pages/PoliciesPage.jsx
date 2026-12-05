@@ -1,6 +1,5 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import PageFooter from '../components/PageFooter';
 
 export default function PoliciesPage() {
   return (
@@ -61,8 +60,8 @@ export default function PoliciesPage() {
         <section className="wf-card">
           <h3 className="wf-policy-heading">Ordering Policy</h3>
           <p className="wf-policy-text">
-            Every burger and paratha roll is prepared fresh upon receiving your order so you get the
-            best flavour and quality after sundown.
+            Every item is prepared fresh upon receiving your order so you get the best flavour and
+            quality after sundown.
           </p>
           <ul className="wf-policy-list">
             <li>
@@ -97,8 +96,6 @@ export default function PoliciesPage() {
           </ul>
         </section>
       </div>
-
-      <PageFooter />
     </div>
   );
 }
