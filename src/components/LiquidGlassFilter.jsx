@@ -1,6 +1,5 @@
 import React, { useEffect } from 'react';
 
-// Narrower horizontal stops (2.5% left/right vs 6% top/bottom) keep left/right refraction tight on wide cards
 const LENS_MAP_SVG = encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">
     <defs>
@@ -69,53 +68,46 @@ export default function LiquidGlassFilter() {
             result="lensMap"
           />
 
-          {/* Narrow RGB edge prism split (tight 2.5% left/right, 6% top/bottom; 0 in center) */}
+          {/* 2-pass Warm vs Cool RGB dispersion (cuts GPU filter cost nearly in half vs 3 passes) */}
           <feDisplacementMap
             in="SourceGraphic"
             in2="lensMap"
             scale="0.06"
             xChannelSelector="R"
             yChannelSelector="G"
-            result="dispR"
+            result="dispWarm"
           />
           <feDisplacementMap
             in="SourceGraphic"
             in2="lensMap"
-            scale="0.11"
+            scale="0.16"
             xChannelSelector="R"
             yChannelSelector="G"
-            result="dispG"
-          />
-          <feDisplacementMap
-            in="SourceGraphic"
-            in2="lensMap"
-            scale="0.17"
-            xChannelSelector="R"
-            yChannelSelector="G"
-            result="dispB"
+            result="dispCool"
           />
 
           <feColorMatrix
-            in="dispR"
+            in="dispWarm"
             type="matrix"
-            values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"
-            result="chR"
+            values="1 0 0 0 0  0 0.5 0 0 0  0 0 0 0 0  0 0 0 1 0"
+            result="chWarm"
           />
           <feColorMatrix
-            in="dispG"
+            in="dispCool"
             type="matrix"
-            values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0"
-            result="chG"
-          />
-          <feColorMatrix
-            in="dispB"
-            type="matrix"
-            values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"
-            result="chB"
+            values="0 0 0 0 0  0 0.5 0 0 0  0 0 1 0 0  0 0 0 1 0"
+            result="chCool"
           />
 
-          <feBlend in="chR" in2="chG" mode="screen" result="chRG" />
-          <feBlend in="chRG" in2="chB" mode="screen" />
+          <feComposite
+            in="chWarm"
+            in2="chCool"
+            operator="arithmetic"
+            k1="0"
+            k2="1"
+            k3="1"
+            k4="0"
+          />
         </filter>
       </defs>
     </svg>
