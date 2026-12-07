@@ -226,6 +226,7 @@ const GhostFibers = React.memo(function GhostFibers({
   };
 
   useEffect(() => {
+    window.__wfBgPaused = false;
     const container = containerRef.current;
     if (!container) return undefined;
 
@@ -233,8 +234,6 @@ const GhostFibers = React.memo(function GhostFibers({
     canvas.style.width = '100%';
     canvas.style.height = '100%';
     canvas.style.display = 'block';
-    canvas.style.willChange = 'transform';
-    canvas.style.transform = 'translateZ(0)';
     container.appendChild(canvas);
 
     let gl = null;
@@ -307,7 +306,7 @@ const GhostFibers = React.memo(function GhostFibers({
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
     gl.clearColor(0.035, 0.032, 0.025, 1.0);
 
-    const RENDER_SCALE = 0.55;
+    const RENDER_SCALE = 0.5;
     function updateSize() {
       const cw = container.clientWidth || window.innerWidth;
       const ch = container.clientHeight || window.innerHeight;
@@ -342,10 +341,11 @@ const GhostFibers = React.memo(function GhostFibers({
 
     function updatePointer(clientX, clientY, boostAmount = 0) {
       if (!propsRef.current.enableMouse) return;
-      const rw = window.innerWidth || 1;
-      const rh = window.innerHeight || 1;
-      mouse.tx = Math.max(0, Math.min(1, clientX / rw));
-      mouse.ty = Math.max(0, Math.min(1, 1.0 - clientY / rh));
+      const rect = container.getBoundingClientRect();
+      const rw = rect.width || window.innerWidth;
+      const rh = rect.height || window.innerHeight;
+      mouse.tx = Math.max(0, Math.min(1, (clientX - rect.left) / rw));
+      mouse.ty = Math.max(0, Math.min(1, 1.0 - (clientY - rect.top) / rh));
       if (boostAmount > 0) mouse.boost = boostAmount;
     }
 
@@ -386,27 +386,28 @@ const GhostFibers = React.memo(function GhostFibers({
     let animId = null;
     let simTime = 0;
     let lastClock = performance.now();
+    let lastDraw = 0;
 
     function render(now) {
       animId = requestAnimationFrame(render);
       if (contextLost || document.visibilityState === 'hidden') return;
 
-     const p = propsRef.current;
+      const p = propsRef.current;
       if (p.paused || window.__wfBgPaused) {
         lastClock = now;
         return;
       }
 
-      const dt = Math.min(0.05, (now - lastClock) / 1000);
+      if (now - lastDraw < 40) return;
+      lastDraw = now;
+
+      const dt = Math.min(0.09, (now - lastClock) / 1000);
       lastClock = now;
       simTime += dt * p.speed;
 
-      mouse.x += (mouse.tx - mouse.x) * 0.1;
-      mouse.y += (mouse.ty - mouse.y) * 0.1;
-      mouse.boost *= 0.9;
-
-      container.style.setProperty('--mouse-x', `${(mouse.x * 100).toFixed(2)}%`);
-      container.style.setProperty('--mouse-y', `${((1 - mouse.y) * 100).toFixed(2)}%`);
+      mouse.x += (mouse.tx - mouse.x) * 0.14;
+      mouse.y += (mouse.ty - mouse.y) * 0.14;
+      mouse.boost *= 0.88;
 
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.useProgram(program);
@@ -463,7 +464,18 @@ const GhostFibers = React.memo(function GhostFibers({
         background: '#090806',
         ...style,
       }}
-    />
+    >
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          pointerEvents: 'none',
+          background:
+            'radial-gradient(circle at 50% 50%, rgba(9, 8, 6, 0.32) 15%, rgba(9, 8, 6, 0.58) 85%)',
+          zIndex: 1,
+        }}
+      />
+    </div>
   );
 });
 
