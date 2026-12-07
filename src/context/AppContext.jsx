@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 
 export const MENU_ITEMS = {
   tower_burger: {
@@ -62,6 +62,21 @@ export function AppProvider({ children }) {
       return null;
     }
   });
+
+  // Fetch permanently saved testimonials from Google Sheets on page load
+  useEffect(() => {
+    let active = true;
+    fetch('/api/review', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!active || !data || !Array.isArray(data.reviews) || data.reviews.length === 0) return;
+        setReviews([...data.reviews, ...INITIAL_REVIEWS].slice(0, 20));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function addToCart(itemId, qty = 1) {
     setCart((prev) => ({ ...prev, [itemId]: (prev[itemId] || 0) + qty }));
