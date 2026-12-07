@@ -405,7 +405,6 @@ const GhostFibers = React.memo(function GhostFibers({
       mouse.y += (mouse.ty - mouse.y) * 0.1;
       mouse.boost *= 0.9;
 
-      // Mutate CSS vars directly on container without React re-renders
       container.style.setProperty('--mouse-x', `${(mouse.x * 100).toFixed(2)}%`);
       container.style.setProperty('--mouse-y', `${((1 - mouse.y) * 100).toFixed(2)}%`);
 
@@ -454,6 +453,8 @@ const GhostFibers = React.memo(function GhostFibers({
       style={{
         position: 'fixed',
         inset: 0,
+        width: '100vw',
+        height: '100dvh',
         zIndex: -1,
         pointerEvents: 'none',
         contain: 'strict',
