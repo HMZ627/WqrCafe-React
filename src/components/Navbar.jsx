@@ -102,12 +102,18 @@ export default function Navbar() {
             {isBagOpen && (
               <motion.div
                 className="wf-bag-popover"
-                initial={{ opacity: 0, scale: 0.74, x: 12, y: -14, filter: 'blur(12px)' }}
-                animate={{ opacity: 1, scale: 1, x: 0, y: 0, filter: 'blur(0px)' }}
-                exit={{ opacity: 0, scale: 0.74, x: 12, y: -14, filter: 'blur(14px)' }}
-                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                initial={{ opacity: 0, scale: 0.84, x: 10, y: -10 }}
+                animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
+                exit={{ opacity: 0, scale: 0.84, x: 10, y: -10 }}
+                transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
               >
-                <h4 style={{ margin: '0 0 0.7rem 0', fontFamily: "'Playfair Display', serif", fontSize: '1.25rem' }}>
+                <h4
+                  style={{
+                    margin: '0 0 0.7rem 0',
+                    fontFamily: "'Playfair Display', serif",
+                    fontSize: '1.25rem',
+                  }}
+                >
                   Your Order
                 </h4>
 
