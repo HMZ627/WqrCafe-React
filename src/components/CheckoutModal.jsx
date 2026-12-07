@@ -135,17 +135,17 @@ export default function CheckoutModal() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.28 }}
+          transition={{ duration: 0.24 }}
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) setIsCheckoutOpen(false);
           }}
         >
           <motion.div
             className="wf-modal-dialog"
-            initial={{ opacity: 0, y: 34, scale: 0.97, filter: 'blur(10px)' }}
-            animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
-            exit={{ opacity: 0, y: 26, scale: 0.97, filter: 'blur(10px)' }}
-            transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+            initial={{ opacity: 0, y: 28, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 22, scale: 0.97 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
           >
             <button
               type="button"
