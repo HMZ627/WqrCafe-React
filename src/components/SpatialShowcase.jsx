@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useApp } from '../context/AppContext';
 import TestimonialsBox from './TestimonialsBox';
 import ReviewForm from './ReviewForm';
 import OrderButton from './OrderButton';
@@ -57,38 +56,10 @@ const VIDEO_SECTIONS = [
   },
 ];
 
-// Defined outside component so object identity never changes across renders
-const BASE_SECTION_STYLE = {
-  position: 'fixed',
-  top: 0,
-  left: 0,
-  width: '100vw',
-  height: '100dvh',
-  transition: 'transform 0.85s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.72s ease',
-  willChange: 'transform, opacity',
-  background: 'transparent',
-};
-
-const CRAFT_SECTION_STYLE = {
-  ...BASE_SECTION_STYLE,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  overflow: 'hidden',
-  background: '#0B0A08',
-};
-
 export default function SpatialShowcase({ revealed }) {
   const navigate = useNavigate();
-  const appCtx = useApp() || {};
-  const setBgPausedSafe = (val) => {
-    if (typeof appCtx.setIsBgPaused === 'function') {
-      appCtx.setIsBgPaused(val);
-    }
-  };
 
   const activeRoomRef = useRef(0);
-  const prevRoomRef = useRef(0);
   const videoStepRef = useRef(0);
   const isBusyRef = useRef(false);
 
@@ -107,7 +78,6 @@ export default function SpatialShowcase({ revealed }) {
   const bodyElRef = useRef(null);
 
   const busyTimerRef = useRef(null);
-  const hideTimerRef = useRef(null);
   const slideBgTimerRef = useRef(null);
   const stepTextTimerRef = useRef(null);
   const videoRef = useRef(null);
@@ -129,12 +99,14 @@ export default function SpatialShowcase({ revealed }) {
   }, [revealed]);
 
   useEffect(() => {
-    return () => setBgPausedSafe(false);
+    window.__wfBgPaused = false;
+    return () => {
+      window.__wfBgPaused = false;
+    };
   }, []);
 
   function applyRoomTransforms(instant = false) {
     const active = activeRoomRef.current;
-    const prev = prevRoomRef.current;
     const target = ROOMS[active];
 
     roomRefs.current.forEach((el, idx) => {
@@ -143,36 +115,32 @@ export default function SpatialShowcase({ revealed }) {
       const dx = (r.camCol - target.camCol) * 100;
       const dy = (r.camRow - target.camRow) * 100;
 
-      if (instant) el.style.transition = 'none';
+      if (instant) {
+        el.classList.add('wf-no-transition');
+      }
 
       if (idx === 3) {
         const inBg = active === 4;
-        const visible = active === 3 || active === 4 || prev === 3;
         el.style.transform = `translate3d(${dx}vw, ${dy}dvh, 0) scale(${inBg ? 0.86 : 1})`;
         el.style.opacity = inBg ? '0.28' : '1';
-        el.style.visibility = visible ? 'visible' : 'hidden';
         el.style.pointerEvents = active === 3 ? 'auto' : 'none';
         el.style.zIndex = inBg ? '11' : active === 3 ? '12' : '10';
       } else if (idx === 4) {
         const isAct = active === 4;
-        const visible = isAct || prev === 4;
         el.style.transform = `translate3d(${dx}vw, ${dy}dvh, 0) scale(${isAct ? 1 : 1.14})`;
         el.style.opacity = isAct ? '1' : '0';
-        el.style.visibility = visible ? 'visible' : 'hidden';
         el.style.pointerEvents = isAct ? 'auto' : 'none';
         el.style.zIndex = '14';
       } else {
-        const visible = idx === active || idx === prev;
         el.style.transform = `translate3d(${dx}vw, ${dy}dvh, 0)`;
         el.style.opacity = '1';
-        el.style.visibility = visible ? 'visible' : 'hidden';
         el.style.pointerEvents = idx === active ? 'auto' : 'none';
         el.style.zIndex = idx === active ? '12' : '10';
       }
 
       if (instant) {
         void el.offsetWidth;
-        el.style.transition = '';
+        el.classList.remove('wf-no-transition');
       }
     });
 
@@ -359,36 +327,29 @@ export default function SpatialShowcase({ revealed }) {
   function goToRoom(nextRoom) {
     if (nextRoom < 0 || nextRoom >= ROOMS.length || nextRoom === activeRoomRef.current) return;
     const prev = activeRoomRef.current;
-    prevRoomRef.current = prev;
     activeRoomRef.current = nextRoom;
 
-    clearTimeout(hideTimerRef.current);
     clearTimeout(slideBgTimerRef.current);
-    setBgPausedSafe(true);
+    window.__wfBgPaused = true;
 
     requestAnimationFrame(() => applyRoomTransforms(false));
 
-    hideTimerRef.current = setTimeout(() => {
-      prevRoomRef.current = activeRoomRef.current;
-      requestAnimationFrame(() => applyRoomTransforms(true));
-    }, 920);
-
     if (nextRoom === 1) {
-      setBusyFor(700);
+      setBusyFor(860);
       const targetStep = prev === 0 ? 0 : videoStepRef.current;
       videoStepRef.current = targetStep;
       requestAnimationFrame(() => applyVideoStepUI(targetStep, true));
       setTimeout(() => {
         if (activeRoomRef.current === 1) playPartSmoothly(targetStep);
-      }, 320);
+      }, 360);
     } else {
-      setBusyFor(850);
+      setBusyFor(860);
       ++playTokenRef.current;
       cancelAnimationFrame(animFrameRef.current);
       clearTimeout(seekFallbackRef.current);
       videoRef.current?.pause();
       slideBgTimerRef.current = setTimeout(() => {
-        if (activeRoomRef.current !== 1) setBgPausedSafe(false);
+        if (activeRoomRef.current !== 1) window.__wfBgPaused = false;
       }, 900);
     }
   }
@@ -498,7 +459,6 @@ export default function SpatialShowcase({ revealed }) {
       window.removeEventListener('touchend', onTouchEnd, { capture: true });
       cancelAnimationFrame(animFrameRef.current);
       clearTimeout(busyTimerRef.current);
-      clearTimeout(hideTimerRef.current);
       clearTimeout(slideBgTimerRef.current);
       clearTimeout(stepTextTimerRef.current);
       clearTimeout(seekFallbackRef.current);
@@ -512,8 +472,7 @@ export default function SpatialShowcase({ revealed }) {
         ref={(el) => {
           roomRefs.current[0] = el;
         }}
-        className="wf-room-section"
-        style={BASE_SECTION_STYLE}
+        className="wf-room-panel wf-room-section"
       >
         <div className="wf-room-inner" style={{ textAlign: 'center', maxWidth: '960px' }}>
           <blockquote
@@ -642,7 +601,14 @@ export default function SpatialShowcase({ revealed }) {
         ref={(el) => {
           roomRefs.current[1] = el;
         }}
-        style={CRAFT_SECTION_STYLE}
+        className="wf-room-panel"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          overflow: 'hidden',
+          background: '#0B0A08',
+        }}
       >
         {VIDEO_SECTIONS.map((s, idx) => (
           <div
@@ -794,8 +760,7 @@ export default function SpatialShowcase({ revealed }) {
         ref={(el) => {
           roomRefs.current[2] = el;
         }}
-        className="wf-room-section"
-        style={BASE_SECTION_STYLE}
+        className="wf-room-panel wf-room-section"
       >
         <div className="wf-room-inner" style={{ maxWidth: '820px', textAlign: 'center' }}>
           <h2 className="wf-section-title">
@@ -852,8 +817,7 @@ export default function SpatialShowcase({ revealed }) {
         ref={(el) => {
           roomRefs.current[3] = el;
         }}
-        className="wf-room-section"
-        style={BASE_SECTION_STYLE}
+        className="wf-room-panel wf-room-section"
       >
         <div className="wf-room-inner" style={{ maxWidth: '780px' }}>
           <h2 className="wf-section-title" style={{ marginBottom: '1.5rem' }}>
@@ -868,8 +832,7 @@ export default function SpatialShowcase({ revealed }) {
         ref={(el) => {
           roomRefs.current[4] = el;
         }}
-        className="wf-room-section"
-        style={BASE_SECTION_STYLE}
+        className="wf-room-panel wf-room-section"
       >
         <div className="wf-room-inner">
           <ReviewForm noEdgeDistort={true} />
