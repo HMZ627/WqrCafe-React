@@ -88,3 +88,56 @@ export async function dispatchOrderInSheet(env, orderNo) {
   const data = await resp.json().catch(() => ({}));
   return Boolean(data.ok);
 }
+
+export async function appendReviewToSheet(env, review) {
+  if (!env.GSHEET_SCRIPT_URL || !env.GSHEET_SCRIPT_SECRET) {
+    return false;
+  }
+
+  try {
+    const resp = await fetch(env.GSHEET_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(10000),
+      body: JSON.stringify({
+        secret: env.GSHEET_SCRIPT_SECRET,
+        action: 'add_review',
+        review: {
+          name: safeCell(review.name),
+          stars: review.stars,
+          text: safeCell(review.text),
+        },
+      }),
+    });
+
+    if (!resp.ok) return false;
+    const data = await resp.json().catch(() => ({}));
+    return Boolean(data.ok);
+  } catch {
+    return false;
+  }
+}
+
+export async function listReviewsFromSheet(env) {
+  if (!env.GSHEET_SCRIPT_URL || !env.GSHEET_SCRIPT_SECRET) {
+    return [];
+  }
+
+  try {
+    const resp = await fetch(env.GSHEET_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(8000),
+      body: JSON.stringify({
+        secret: env.GSHEET_SCRIPT_SECRET,
+        action: 'list_reviews',
+      }),
+    });
+
+    if (!resp.ok) return [];
+    const data = await resp.json().catch(() => ({}));
+    return data.ok && Array.isArray(data.reviews) ? data.reviews : [];
+  } catch {
+    return [];
+  }
+}
