@@ -2,7 +2,6 @@ import React from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { useApp } from './context/AppContext';
 import GhostFibers from './components/GhostFibers';
-import LiquidGlassFilter from './components/LiquidGlassFilter';
 import Navbar from './components/Navbar';
 import CheckoutModal from './components/CheckoutModal';
 import ConfirmationModal from './components/ConfirmationModal';
@@ -37,9 +36,6 @@ export default function App() {
 
   return (
     <>
-      <SafeBoundary>
-        <LiquidGlassFilter />
-      </SafeBoundary>
       {!isAdmin && (
         <SafeBoundary>
           <GhostFibers
