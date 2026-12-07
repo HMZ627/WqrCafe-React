@@ -1,6 +1,5 @@
 import React from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
-import { useApp } from './context/AppContext';
 import GhostFibers from './components/GhostFibers';
 import Navbar from './components/Navbar';
 import CheckoutModal from './components/CheckoutModal';
@@ -31,7 +30,6 @@ class SafeBoundary extends React.Component {
 
 export default function App() {
   const { pathname } = useLocation();
-  const { isBgPaused } = useApp();
   const isAdmin = pathname.startsWith('/admin');
 
   return (
@@ -44,7 +42,6 @@ export default function App() {
             speed={0.55}
             intensity={0.78}
             mouseInfluence={0.55}
-            paused={isBgPaused}
           />
         </SafeBoundary>
       )}
