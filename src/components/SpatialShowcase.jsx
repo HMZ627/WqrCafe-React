@@ -62,7 +62,6 @@ export default function SpatialShowcase({ revealed }) {
   const { setIsBgPaused } = useApp();
 
   const activeRoomRef = useRef(0);
-  const prevRoomRef = useRef(0);
   const videoStepRef = useRef(0);
   const isBusyRef = useRef(false);
 
@@ -81,7 +80,6 @@ export default function SpatialShowcase({ revealed }) {
   const bodyElRef = useRef(null);
 
   const busyTimerRef = useRef(null);
-  const hideTimerRef = useRef(null);
   const slideBgTimerRef = useRef(null);
   const stepTextTimerRef = useRef(null);
   const videoRef = useRef(null);
@@ -108,7 +106,6 @@ export default function SpatialShowcase({ revealed }) {
 
   function applyRoomTransforms(instant = false) {
     const active = activeRoomRef.current;
-    const prev = prevRoomRef.current;
     const target = ROOMS[active];
 
     roomRefs.current.forEach((el, idx) => {
@@ -119,27 +116,22 @@ export default function SpatialShowcase({ revealed }) {
 
       if (instant) el.style.transition = 'none';
 
+      // Keep all rooms visibility: visible (clipped by fixed stage) so CSS transitions NEVER teleport
       if (idx === 3) {
         const inBg = active === 4;
-        const visible = active === 3 || active === 4 || prev === 3;
         el.style.transform = `translate3d(${dx}vw, ${dy}dvh, 0) scale(${inBg ? 0.86 : 1})`;
         el.style.opacity = inBg ? '0.28' : '1';
-        el.style.visibility = visible ? 'visible' : 'hidden';
         el.style.pointerEvents = active === 3 ? 'auto' : 'none';
         el.style.zIndex = inBg ? '11' : active === 3 ? '12' : '10';
       } else if (idx === 4) {
         const isAct = active === 4;
-        const visible = isAct || prev === 4;
         el.style.transform = `translate3d(${dx}vw, ${dy}dvh, 0) scale(${isAct ? 1 : 1.14})`;
         el.style.opacity = isAct ? '1' : '0';
-        el.style.visibility = visible ? 'visible' : 'hidden';
         el.style.pointerEvents = isAct ? 'auto' : 'none';
         el.style.zIndex = '14';
       } else {
-        const visible = idx === active || idx === prev;
         el.style.transform = `translate3d(${dx}vw, ${dy}dvh, 0)`;
         el.style.opacity = '1';
-        el.style.visibility = visible ? 'visible' : 'hidden';
         el.style.pointerEvents = idx === active ? 'auto' : 'none';
         el.style.zIndex = idx === active ? '12' : '10';
       }
@@ -333,19 +325,12 @@ export default function SpatialShowcase({ revealed }) {
   function goToRoom(nextRoom) {
     if (nextRoom < 0 || nextRoom >= ROOMS.length || nextRoom === activeRoomRef.current) return;
     const prev = activeRoomRef.current;
-    prevRoomRef.current = prev;
     activeRoomRef.current = nextRoom;
 
-    clearTimeout(hideTimerRef.current);
     clearTimeout(slideBgTimerRef.current);
     setIsBgPaused(true);
 
     requestAnimationFrame(() => applyRoomTransforms(false));
-
-    hideTimerRef.current = setTimeout(() => {
-      prevRoomRef.current = activeRoomRef.current;
-      requestAnimationFrame(() => applyRoomTransforms(true));
-    }, 920);
 
     if (nextRoom === 1) {
       setBusyFor(700);
@@ -472,7 +457,6 @@ export default function SpatialShowcase({ revealed }) {
       window.removeEventListener('touchend', onTouchEnd, { capture: true });
       cancelAnimationFrame(animFrameRef.current);
       clearTimeout(busyTimerRef.current);
-      clearTimeout(hideTimerRef.current);
       clearTimeout(slideBgTimerRef.current);
       clearTimeout(stepTextTimerRef.current);
       clearTimeout(seekFallbackRef.current);
@@ -636,7 +620,6 @@ export default function SpatialShowcase({ revealed }) {
           background: '#0B0A08',
         }}
       >
-        {/* 5 pre-rendered radial gradient layers crossfaded strictly via opacity (Rule 4) */}
         {VIDEO_SECTIONS.map((s, idx) => (
           <div
             key={s.source}
