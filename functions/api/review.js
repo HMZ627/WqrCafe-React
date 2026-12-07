@@ -6,6 +6,12 @@ import {
   sanitizeText,
   sendDiscordEmbed,
 } from '../_utils/security.js';
+import { appendReviewToSheet, listReviewsFromSheet } from '../_utils/gsheet.js';
+
+export async function onRequestGet({ env }) {
+  const reviews = await listReviewsFromSheet(env);
+  return jsonResponse({ ok: true, reviews });
+}
 
 export async function onRequestPost({ request, env }) {
   if (!requireSameOrigin(request)) {
@@ -46,11 +52,15 @@ export async function onRequestPost({ request, env }) {
     timestamp: new Date().toISOString(),
   };
 
-  const sent = await sendDiscordEmbed(env.DISCORD_REVIEW_WEBHOOK, {
-    username: 'Waqar Foodies Reviews',
-    embeds: [embed],
-  });
+  const [discordRes] = await Promise.allSettled([
+    sendDiscordEmbed(env.DISCORD_REVIEW_WEBHOOK, {
+      username: 'Waqar Foodies Reviews',
+      embeds: [embed],
+    }),
+    appendReviewToSheet(env, { name, stars, text }),
+  ]);
 
+  const sent = discordRes.status === 'fulfilled' && discordRes.value;
   if (!sent) {
     return jsonResponse({ error: 'Could not send review right now.' }, 502);
   }
