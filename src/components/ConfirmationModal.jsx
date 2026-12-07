@@ -34,14 +34,7 @@ export default function ConfirmationModal() {
             exit={{ opacity: 0, y: 20, scale: 0.97 }}
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div
-              style={{
-                color: 'var(--wf-cream-muted)',
-                fontSize: '0.9rem',
-                letterSpacing: '1.5px',
-                textTransform: 'uppercase',
-              }}
-            >
+            <div style={{ color: 'var(--wf-cream-muted)', fontSize: '0.9rem', letterSpacing: '1.5px', textTransform: 'uppercase' }}>
               Your Order ID
             </div>
 
