@@ -391,8 +391,8 @@ const GhostFibers = React.memo(function GhostFibers({
       animId = requestAnimationFrame(render);
       if (contextLost || document.visibilityState === 'hidden') return;
 
-      const p = propsRef.current;
-      if (p.paused) {
+     const p = propsRef.current;
+      if (p.paused || window.__wfBgPaused) {
         lastClock = now;
         return;
       }
