@@ -193,7 +193,7 @@ function buildParticleField() {
   return new Float32Array(pts);
 }
 
-export default function GhostFibers({
+const GhostFibers = React.memo(function GhostFibers({
   glowColor = '#ffc204',
   secondaryColor = '#ffc610',
   speed = 0.55,
@@ -233,6 +233,8 @@ export default function GhostFibers({
     canvas.style.width = '100%';
     canvas.style.height = '100%';
     canvas.style.display = 'block';
+    canvas.style.willChange = 'transform';
+    canvas.style.transform = 'translateZ(0)';
     container.appendChild(canvas);
 
     let gl = null;
@@ -305,8 +307,7 @@ export default function GhostFibers({
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
     gl.clearColor(0.035, 0.032, 0.025, 1.0);
 
-    // 0.5x internal buffer slashes fill-rate by 4x while keeping soft glowing ribbons smooth
-    const RENDER_SCALE = 0.5;
+    const RENDER_SCALE = 0.55;
     function updateSize() {
       const cw = container.clientWidth || window.innerWidth;
       const ch = container.clientHeight || window.innerHeight;
@@ -341,11 +342,10 @@ export default function GhostFibers({
 
     function updatePointer(clientX, clientY, boostAmount = 0) {
       if (!propsRef.current.enableMouse) return;
-      const rect = container.getBoundingClientRect();
-      const rw = rect.width || window.innerWidth;
-      const rh = rect.height || window.innerHeight;
-      mouse.tx = Math.max(0, Math.min(1, (clientX - rect.left) / rw));
-      mouse.ty = Math.max(0, Math.min(1, 1.0 - (clientY - rect.top) / rh));
+      const rw = window.innerWidth || 1;
+      const rh = window.innerHeight || 1;
+      mouse.tx = Math.max(0, Math.min(1, clientX / rw));
+      mouse.ty = Math.max(0, Math.min(1, 1.0 - clientY / rh));
       if (boostAmount > 0) mouse.boost = boostAmount;
     }
 
@@ -386,7 +386,6 @@ export default function GhostFibers({
     let animId = null;
     let simTime = 0;
     let lastClock = performance.now();
-    let lastDraw = 0;
 
     function render(now) {
       animId = requestAnimationFrame(render);
@@ -398,17 +397,17 @@ export default function GhostFibers({
         return;
       }
 
-      // ~24 FPS ambient cadence keeps slow drift silky while freeing 60%+ GPU for Liquid Glass & UI
-      if (now - lastDraw < 42) return;
-      lastDraw = now;
-
-      const dt = Math.min(0.09, (now - lastClock) / 1000);
+      const dt = Math.min(0.05, (now - lastClock) / 1000);
       lastClock = now;
       simTime += dt * p.speed;
 
-      mouse.x += (mouse.tx - mouse.x) * 0.14;
-      mouse.y += (mouse.ty - mouse.y) * 0.14;
-      mouse.boost *= 0.88;
+      mouse.x += (mouse.tx - mouse.x) * 0.1;
+      mouse.y += (mouse.ty - mouse.y) * 0.1;
+      mouse.boost *= 0.9;
+
+      // Mutate CSS vars directly on container without React re-renders
+      container.style.setProperty('--mouse-x', `${(mouse.x * 100).toFixed(2)}%`);
+      container.style.setProperty('--mouse-y', `${((1 - mouse.y) * 100).toFixed(2)}%`);
 
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.useProgram(program);
@@ -455,25 +454,16 @@ export default function GhostFibers({
       style={{
         position: 'fixed',
         inset: 0,
-        width: '100vw',
-        height: '100dvh',
-        zIndex: 0,
+        zIndex: -1,
         pointerEvents: 'none',
-        overflow: 'hidden',
+        contain: 'strict',
+        willChange: 'transform',
+        transform: 'translateZ(0)',
         background: '#090806',
         ...style,
       }}
-    >
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          pointerEvents: 'none',
-          background:
-            'radial-gradient(circle at 50% 50%, rgba(9, 8, 6, 0.32) 15%, rgba(9, 8, 6, 0.58) 85%)',
-          zIndex: 1,
-        }}
-      />
-    </div>
+    />
   );
-}
+});
+
+export default GhostFibers;
