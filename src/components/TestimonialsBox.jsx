@@ -1,19 +1,66 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 
 export default function TestimonialsBox() {
   const { reviews } = useApp();
-  const [activeIdx, setActiveIdx] = useState(0);
+  const activeIdxRef = useRef(0);
+  const cardRefs = useRef([]);
   const timerRef = useRef(null);
   const pauseTimerRef = useRef(null);
   const wheelLockRef = useRef(false);
   const touchStartYRef = useRef(null);
   const touchHandledRef = useRef(false);
 
+  function applyCardTransforms() {
+    const n = reviews.length;
+    if (n === 0) return;
+    const current = activeIdxRef.current;
+
+    cardRefs.current.forEach((el, idx) => {
+      if (!el) return;
+      let diff = idx - current;
+      if (diff > Math.floor(n / 2)) diff -= n;
+      if (diff < -Math.floor(n / 2)) diff += n;
+
+      if (diff === 0) {
+        el.style.transform = 'translate3d(-50%, -50%, 0) scale(1) rotateX(0deg)';
+        el.style.opacity = '1';
+        el.style.zIndex = '5';
+        el.style.pointerEvents = 'auto';
+      } else if (diff === -1) {
+        el.style.transform = 'translate3d(-50%, -138%, 0) scale(0.86) rotateX(16deg)';
+        el.style.opacity = '0.38';
+        el.style.zIndex = '3';
+        el.style.pointerEvents = 'auto';
+      } else if (diff === 1) {
+        el.style.transform = 'translate3d(-50%, 38%, 0) scale(0.86) rotateX(-16deg)';
+        el.style.opacity = '0.38';
+        el.style.zIndex = '3';
+        el.style.pointerEvents = 'auto';
+      } else if (diff === -2) {
+        el.style.transform = 'translate3d(-50%, -215%, 0) scale(0.74) rotateX(24deg)';
+        el.style.opacity = '0.12';
+        el.style.zIndex = '1';
+        el.style.pointerEvents = 'auto';
+      } else if (diff === 2) {
+        el.style.transform = 'translate3d(-50%, 115%, 0) scale(0.74) rotateX(-24deg)';
+        el.style.opacity = '0.12';
+        el.style.zIndex = '1';
+        el.style.pointerEvents = 'auto';
+      } else {
+        el.style.transform = 'translate3d(-50%, 260%, 0) scale(0.6)';
+        el.style.opacity = '0';
+        el.style.zIndex = '0';
+        el.style.pointerEvents = 'none';
+      }
+    });
+  }
+
   function startAuto() {
     clearInterval(timerRef.current);
     timerRef.current = setInterval(() => {
-      setActiveIdx((prev) => (prev + 1) % reviews.length);
+      activeIdxRef.current = (activeIdxRef.current + 1) % reviews.length;
+      requestAnimationFrame(applyCardTransforms);
     }, 3400);
   }
 
@@ -26,94 +73,20 @@ export default function TestimonialsBox() {
   }
 
   useEffect(() => {
-    setActiveIdx(0);
+    activeIdxRef.current = 0;
+    requestAnimationFrame(applyCardTransforms);
     startAuto();
     return () => {
       clearInterval(timerRef.current);
       clearTimeout(pauseTimerRef.current);
     };
-  }, [reviews.length]);
+  }, [reviews]);
 
   function step(dir) {
-    setActiveIdx((prev) => (prev + dir + reviews.length) % reviews.length);
+    activeIdxRef.current = (activeIdxRef.current + dir + reviews.length) % reviews.length;
+    requestAnimationFrame(applyCardTransforms);
     pauseAndResumeAuto();
   }
-
-  const cardStyleForPos = (pos) => {
-    const base = {
-      position: 'absolute',
-      left: '50%',
-      top: '50%',
-      width: '86%',
-      maxWidth: '580px',
-      padding: '1.35rem 1.65rem',
-      borderRadius: '20px',
-      background:
-        'linear-gradient(135deg, rgba(255, 250, 236, 0.08) 0%, rgba(255, 248, 228, 0.02) 55%, rgba(255, 235, 180, 0.05) 100%)',
-      border: '1px solid rgba(255, 246, 220, 0.24)',
-      transition:
-        'transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s ease, filter 0.65s ease',
-      willChange: 'transform, opacity',
-      cursor: 'pointer',
-      textShadow: '0 2px 14px rgba(0, 0, 0, 0.92), 0 0 6px rgba(0, 0, 0, 0.85)',
-    };
-
-    if (pos === 0) {
-      return {
-        ...base,
-        transform: 'translate(-50%, -50%) scale(1) rotateX(0deg)',
-        filter: 'blur(0px)',
-        opacity: 1,
-        zIndex: 5,
-        borderColor: 'rgba(255, 246, 220, 0.4)',
-        boxShadow:
-          '0 22px 50px rgba(0,0,0,0.52), inset 0 1px 1px rgba(255,255,255,0.4), inset 1px 0 1px rgba(255,255,255,0.16)',
-      };
-    }
-    if (pos === -1) {
-      return {
-        ...base,
-        transform: 'translate(-50%, -138%) scale(0.86) rotateX(16deg) skewX(-1.5deg)',
-        filter: 'blur(2.5px)',
-        opacity: 0.45,
-        zIndex: 3,
-      };
-    }
-    if (pos === 1) {
-      return {
-        ...base,
-        transform: 'translate(-50%, 38%) scale(0.86) rotateX(-16deg) skewX(1.5deg)',
-        filter: 'blur(2.5px)',
-        opacity: 0.45,
-        zIndex: 3,
-      };
-    }
-    if (pos === -2) {
-      return {
-        ...base,
-        transform: 'translate(-50%, -215%) scale(0.74) rotateX(24deg)',
-        filter: 'blur(4.5px)',
-        opacity: 0.14,
-        zIndex: 1,
-      };
-    }
-    if (pos === 2) {
-      return {
-        ...base,
-        transform: 'translate(-50%, 115%) scale(0.74) rotateX(-24deg)',
-        filter: 'blur(4.5px)',
-        opacity: 0.14,
-        zIndex: 1,
-      };
-    }
-    return {
-      ...base,
-      transform: 'translate(-50%, 260%) scale(0.6)',
-      opacity: 0,
-      pointerEvents: 'none',
-      zIndex: 0,
-    };
-  };
 
   return (
     <div
@@ -149,7 +122,7 @@ export default function TestimonialsBox() {
         margin: '0 auto',
         padding: 0,
         overflow: 'hidden',
-        borderRadius: '28px',
+        borderRadius: '30px',
         userSelect: 'none',
         cursor: 'ns-resize',
         touchAction: 'none',
@@ -167,54 +140,64 @@ export default function TestimonialsBox() {
             'linear-gradient(180deg, transparent 0%, #000 16%, #000 84%, transparent 100%)',
         }}
       >
-        {reviews.map((rev, idx) => {
-          const n = reviews.length;
-          let diff = idx - activeIdx;
-          if (diff > Math.floor(n / 2)) diff -= n;
-          if (diff < -Math.floor(n / 2)) diff += n;
-          const pos = Math.abs(diff) <= 2 ? diff : 99;
-
-          return (
+        {reviews.map((rev, idx) => (
+          <div
+            key={`${rev.name}-${idx}`}
+            ref={(el) => {
+              cardRefs.current[idx] = el;
+            }}
+            onClick={() => {
+              activeIdxRef.current = idx;
+              requestAnimationFrame(applyCardTransforms);
+              pauseAndResumeAuto(6000);
+            }}
+            style={{
+              position: 'absolute',
+              left: '50%',
+              top: '50%',
+              width: '86%',
+              maxWidth: '580px',
+              padding: '1.35rem 1.65rem',
+              borderRadius: '18px',
+              background: 'rgba(22, 22, 26, 0.94)',
+              border: '1px solid rgba(255, 246, 220, 0.14)',
+              boxShadow: '0 18px 42px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,246,220,0.14)',
+              transition: 'transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease',
+              willChange: 'transform, opacity',
+              cursor: 'pointer',
+            }}
+          >
             <div
-              key={`${rev.name}-${idx}`}
-              style={cardStyleForPos(pos)}
-              onClick={() => {
-                setActiveIdx(idx);
-                pauseAndResumeAuto(6000);
+              style={{
+                color: '#F5EFE6',
+                fontSize: '1rem',
+                lineHeight: 1.55,
+                fontStyle: 'italic',
+                marginBottom: '0.7rem',
               }}
             >
-              <div
-                style={{
-                  color: '#F5EFE6',
-                  fontSize: '1rem',
-                  lineHeight: 1.55,
-                  fontStyle: 'italic',
-                  marginBottom: '0.7rem',
-                }}
-              >
-                “{rev.text}”
-              </div>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  color: '#F0CA5A',
-                  fontWeight: 700,
-                }}
-              >
-                <span>— {rev.name}</span>
-                <span style={{ display: 'inline-flex', gap: '3px' }}>
-                  {Array.from({ length: rev.stars || 5 }).map((_, sIdx) => (
-                    <svg key={sIdx} width="14" height="14" viewBox="0 0 24 24" fill="#F0CA5A">
-                      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-                    </svg>
-                  ))}
-                </span>
-              </div>
+              “{rev.text}”
             </div>
-          );
-        })}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                color: '#F0CA5A',
+                fontWeight: 700,
+              }}
+            >
+              <span>— {rev.name}</span>
+              <span style={{ display: 'inline-flex', gap: '3px' }}>
+                {Array.from({ length: rev.stars || 5 }).map((_, sIdx) => (
+                  <svg key={sIdx} width="14" height="14" viewBox="0 0 24 24" fill="#F0CA5A">
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                  </svg>
+                ))}
+              </span>
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );
