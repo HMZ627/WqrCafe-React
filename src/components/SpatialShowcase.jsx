@@ -318,7 +318,7 @@ export default function SpatialShowcase({ revealed }) {
 
   function goToVideoStep(nextIdx) {
     if (nextIdx < 0 || nextIdx >= VIDEO_SECTIONS.length || nextIdx === videoStepRef.current) return;
-    setBusyFor(260);
+    setBusyFor(380);
     videoStepRef.current = nextIdx;
     requestAnimationFrame(() => applyVideoStepUI(nextIdx, false));
     playPartSmoothly(nextIdx);
@@ -408,11 +408,23 @@ export default function SpatialShowcase({ revealed }) {
       return (deltaY > 0 && canDown) || (deltaY < 0 && canUp);
     };
 
+    // Trackpad inertia guard: 1 swipe = 1 transition, ignores momentum tail
+    let wheelGestureLocked = false;
+    let wheelResetTimer = null;
+
     const onWheel = (e) => {
       primeVideo();
-      if (isInteractive(e.target) || Math.abs(e.deltaY) < 4) return;
+      if (isInteractive(e.target) || Math.abs(e.deltaY) < 6) return;
       if (canInternalScroll(e.deltaY)) return;
       e.preventDefault();
+
+      clearTimeout(wheelResetTimer);
+      wheelResetTimer = setTimeout(() => {
+        wheelGestureLocked = false;
+      }, 150);
+
+      if (wheelGestureLocked || isBusyRef.current) return;
+      wheelGestureLocked = true;
       handleScrollDirection(e.deltaY > 0 ? 1 : -1, e.target);
     };
 
@@ -458,6 +470,7 @@ export default function SpatialShowcase({ revealed }) {
       window.removeEventListener('touchmove', onTouchMove, { capture: true });
       window.removeEventListener('touchend', onTouchEnd, { capture: true });
       cancelAnimationFrame(animFrameRef.current);
+      clearTimeout(wheelResetTimer);
       clearTimeout(busyTimerRef.current);
       clearTimeout(slideBgTimerRef.current);
       clearTimeout(stepTextTimerRef.current);
