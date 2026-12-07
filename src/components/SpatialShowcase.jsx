@@ -1,5 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import TestimonialsBox from './TestimonialsBox';
@@ -22,7 +21,7 @@ const VIDEO_SECTIONS = [
     source: 'Sunlit Golden Wheat Fields',
     sub: 'Toasted Sesame Brioche Bun',
     body: 'Harvested from golden wheat fields and baked pillowy-soft with toasted sesame seeds, splitting open in warm millstone mist.',
-    bg: 'radial-gradient(circle at 50% 48%, rgba(79, 56, 20, 0.84) 0%, rgba(20, 17, 12, 0.9) 65%, rgba(11, 10, 8, 0.94) 100%)',
+    bg: 'radial-gradient(circle at 50% 48%, rgba(79, 56, 20, 0.92) 0%, rgba(20, 17, 12, 0.95) 65%, rgba(11, 10, 8, 1) 100%)',
   },
   {
     startPct: 0.205,
@@ -30,7 +29,7 @@ const VIDEO_SECTIONS = [
     source: 'Morning Dew Vegetable Farms',
     sub: 'Crisp Lettuce, Vine Tomatoes & Red Onions',
     body: 'Dew-fresh emerald lettuce, sun-ripened tomato slices, and sharp purple onion rings cascading straight from fertile garden soil.',
-    bg: 'radial-gradient(circle at 50% 48%, rgba(21, 61, 35, 0.84) 0%, rgba(13, 21, 16, 0.9) 65%, rgba(10, 12, 11, 0.94) 100%)',
+    bg: 'radial-gradient(circle at 50% 48%, rgba(21, 61, 35, 0.92) 0%, rgba(13, 21, 16, 0.95) 65%, rgba(10, 12, 11, 1) 100%)',
   },
   {
     startPct: 0.335,
@@ -38,7 +37,7 @@ const VIDEO_SECTIONS = [
     source: 'Lush Green Dairy Pastures',
     sub: 'Creamy Double Cheddar & Crisp Pickles',
     body: 'Wholesome pasture milk churned into two rich, velvety cheddar slices, layered generously over tangy dill pickles and greens.',
-    bg: 'radial-gradient(circle at 50% 48%, rgba(46, 63, 25, 0.84) 0%, rgba(19, 21, 14, 0.9) 65%, rgba(11, 12, 9, 0.94) 100%)',
+    bg: 'radial-gradient(circle at 50% 48%, rgba(46, 63, 25, 0.92) 0%, rgba(19, 21, 14, 0.95) 65%, rgba(11, 12, 9, 1) 100%)',
   },
   {
     startPct: 0.525,
@@ -46,7 +45,7 @@ const VIDEO_SECTIONS = [
     source: 'Twilight Wood-Fired Grill',
     sub: 'Double Charcoal-Seared Beef Patties',
     body: 'Two thick, hand-pressed beef patties seared at dusk over roaring hardwood flames—locking in smoky char and sizzling juices.',
-    bg: 'radial-gradient(circle at 50% 48%, rgba(82, 26, 14, 0.84) 0%, rgba(22, 13, 12, 0.9) 65%, rgba(12, 9, 9, 0.94) 100%)',
+    bg: 'radial-gradient(circle at 50% 48%, rgba(82, 26, 14, 0.92) 0%, rgba(22, 13, 12, 0.95) 65%, rgba(12, 9, 9, 1) 100%)',
   },
   {
     startPct: 0.735,
@@ -54,41 +53,157 @@ const VIDEO_SECTIONS = [
     source: 'Waqar Foodies — After Darkness',
     sub: 'The Signature Double Tower Burger',
     body: 'Crowned with crushed peppercorns, signature house burger sauce, and warm golden bokeh—crafted to come alive after darkness.',
-    bg: 'radial-gradient(circle at 50% 48%, rgba(54, 36, 11, 0.84) 0%, rgba(17, 15, 12, 0.9) 65%, rgba(10, 10, 9, 0.94) 100%)',
+    bg: 'radial-gradient(circle at 50% 48%, rgba(54, 36, 11, 0.92) 0%, rgba(17, 15, 12, 0.95) 65%, rgba(10, 10, 9, 1) 100%)',
   },
 ];
 
 export default function SpatialShowcase({ revealed }) {
   const navigate = useNavigate();
   const { setIsBgPaused } = useApp();
-  const [activeRoom, setActiveRoom] = useState(0);
-  const [videoStep, setVideoStep] = useState(0);
 
   const activeRoomRef = useRef(0);
   const prevRoomRef = useRef(0);
   const videoStepRef = useRef(0);
   const isBusyRef = useRef(false);
+
+  const roomRefs = useRef([]);
+  const quoteInnerRef = useRef(null);
+  const bgLayerRefs = useRef([]);
+  const dotRefs = useRef([]);
+  const hudNodeRefs = useRef([]);
+  const hudTitleRef = useRef(null);
+  const hudDirRef = useRef(null);
+
+  const leftCardInnerRef = useRef(null);
+  const rightCardInnerRef = useRef(null);
+  const sourceElRef = useRef(null);
+  const subElRef = useRef(null);
+  const bodyElRef = useRef(null);
+
   const busyTimerRef = useRef(null);
+  const hideTimerRef = useRef(null);
   const slideBgTimerRef = useRef(null);
+  const stepTextTimerRef = useRef(null);
   const videoRef = useRef(null);
   const videoPrimedRef = useRef(false);
   const animFrameRef = useRef(null);
   const playTokenRef = useRef(0);
   const seekFallbackRef = useRef(null);
 
-  const room2Ref = useRef(null);
-  const room3Ref = useRef(null);
-  const room4Ref = useRef(null);
-
   const touchStartYRef = useRef(null);
   const touchTriggeredRef = useRef(false);
 
-  activeRoomRef.current = activeRoom;
-  videoStepRef.current = videoStep;
+  useEffect(() => {
+    if (quoteInnerRef.current) {
+      quoteInnerRef.current.style.opacity = revealed ? '1' : '0';
+      quoteInnerRef.current.style.transform = revealed
+        ? 'translate3d(0, 0, 0)'
+        : 'translate3d(0, 18px, 0)';
+    }
+  }, [revealed]);
 
   useEffect(() => {
     return () => setIsBgPaused(false);
   }, [setIsBgPaused]);
+
+  function applyRoomTransforms(instant = false) {
+    const active = activeRoomRef.current;
+    const prev = prevRoomRef.current;
+    const target = ROOMS[active];
+
+    roomRefs.current.forEach((el, idx) => {
+      if (!el) return;
+      const r = ROOMS[idx];
+      const dx = (r.camCol - target.camCol) * 100;
+      const dy = (r.camRow - target.camRow) * 100;
+
+      if (instant) el.style.transition = 'none';
+
+      if (idx === 3) {
+        const inBg = active === 4;
+        const visible = active === 3 || active === 4 || prev === 3;
+        el.style.transform = `translate3d(${dx}vw, ${dy}dvh, 0) scale(${inBg ? 0.86 : 1})`;
+        el.style.opacity = inBg ? '0.28' : '1';
+        el.style.visibility = visible ? 'visible' : 'hidden';
+        el.style.pointerEvents = active === 3 ? 'auto' : 'none';
+        el.style.zIndex = inBg ? '11' : active === 3 ? '12' : '10';
+      } else if (idx === 4) {
+        const isAct = active === 4;
+        const visible = isAct || prev === 4;
+        el.style.transform = `translate3d(${dx}vw, ${dy}dvh, 0) scale(${isAct ? 1 : 1.14})`;
+        el.style.opacity = isAct ? '1' : '0';
+        el.style.visibility = visible ? 'visible' : 'hidden';
+        el.style.pointerEvents = isAct ? 'auto' : 'none';
+        el.style.zIndex = '14';
+      } else {
+        const visible = idx === active || idx === prev;
+        el.style.transform = `translate3d(${dx}vw, ${dy}dvh, 0)`;
+        el.style.opacity = '1';
+        el.style.visibility = visible ? 'visible' : 'hidden';
+        el.style.pointerEvents = idx === active ? 'auto' : 'none';
+        el.style.zIndex = idx === active ? '12' : '10';
+      }
+
+      if (instant) {
+        void el.offsetWidth;
+        el.style.transition = '';
+      }
+    });
+
+    hudNodeRefs.current.forEach((node, idx) => {
+      if (!node) return;
+      node.classList.toggle('active', idx === active);
+    });
+    if (hudTitleRef.current) hudTitleRef.current.textContent = target.title;
+    if (hudDirRef.current) hudDirRef.current.textContent = target.dir;
+  }
+
+  function applyVideoStepUI(stepIdx, instant = false) {
+    const s = VIDEO_SECTIONS[stepIdx];
+
+    bgLayerRefs.current.forEach((layer, i) => {
+      if (!layer) return;
+      layer.style.opacity = i === stepIdx ? '1' : '0';
+    });
+
+    dotRefs.current.forEach((dot, i) => {
+      if (!dot) return;
+      dot.style.transform = i === stepIdx ? 'scaleY(1)' : 'scaleY(0.32)';
+      dot.style.opacity = i === stepIdx ? '1' : '0.32';
+    });
+
+    clearTimeout(stepTextTimerRef.current);
+
+    if (instant) {
+      if (sourceElRef.current) sourceElRef.current.textContent = s.source;
+      if (subElRef.current) subElRef.current.textContent = s.sub;
+      if (bodyElRef.current) bodyElRef.current.textContent = s.body;
+      return;
+    }
+
+    if (leftCardInnerRef.current) {
+      leftCardInnerRef.current.style.opacity = '0';
+      leftCardInnerRef.current.style.transform = 'translate3d(0, 10px, 0)';
+    }
+    if (rightCardInnerRef.current) {
+      rightCardInnerRef.current.style.opacity = '0';
+      rightCardInnerRef.current.style.transform = 'translate3d(0, 10px, 0)';
+    }
+
+    stepTextTimerRef.current = setTimeout(() => {
+      if (sourceElRef.current) sourceElRef.current.textContent = s.source;
+      if (subElRef.current) subElRef.current.textContent = s.sub;
+      if (bodyElRef.current) bodyElRef.current.textContent = s.body;
+      if (leftCardInnerRef.current) {
+        leftCardInnerRef.current.style.opacity = '1';
+        leftCardInnerRef.current.style.transform = 'translate3d(0, 0, 0)';
+      }
+      if (rightCardInnerRef.current) {
+        rightCardInnerRef.current.style.opacity = '1';
+        rightCardInnerRef.current.style.transform = 'translate3d(0, 0, 0)';
+      }
+    }, 150);
+  }
 
   function setBusyFor(ms) {
     clearTimeout(busyTimerRef.current);
@@ -139,7 +254,6 @@ export default function SpatialShowcase({ revealed }) {
 
       const beginMonitor = () => {
         if (token !== playTokenRef.current) return;
-        vid.style.opacity = '0.96';
         vid.muted = true;
         vid.playbackRate = 0.88;
         let slowedDown = false;
@@ -211,7 +325,8 @@ export default function SpatialShowcase({ revealed }) {
   function goToVideoStep(nextIdx) {
     if (nextIdx < 0 || nextIdx >= VIDEO_SECTIONS.length || nextIdx === videoStepRef.current) return;
     setBusyFor(260);
-    setVideoStep(nextIdx);
+    videoStepRef.current = nextIdx;
+    requestAnimationFrame(() => applyVideoStepUI(nextIdx, false));
     playPartSmoothly(nextIdx);
   }
 
@@ -219,16 +334,24 @@ export default function SpatialShowcase({ revealed }) {
     if (nextRoom < 0 || nextRoom >= ROOMS.length || nextRoom === activeRoomRef.current) return;
     const prev = activeRoomRef.current;
     prevRoomRef.current = prev;
-    setActiveRoom(nextRoom);
+    activeRoomRef.current = nextRoom;
 
+    clearTimeout(hideTimerRef.current);
     clearTimeout(slideBgTimerRef.current);
-    // Pause GhostFibers during active 2D room slides & permanently while in Room 1 (Craft video)
     setIsBgPaused(true);
+
+    requestAnimationFrame(() => applyRoomTransforms(false));
+
+    hideTimerRef.current = setTimeout(() => {
+      prevRoomRef.current = activeRoomRef.current;
+      requestAnimationFrame(() => applyRoomTransforms(true));
+    }, 920);
 
     if (nextRoom === 1) {
       setBusyFor(700);
       const targetStep = prev === 0 ? 0 : videoStepRef.current;
-      setVideoStep(targetStep);
+      videoStepRef.current = targetStep;
+      requestAnimationFrame(() => applyVideoStepUI(targetStep, true));
       setTimeout(() => {
         if (activeRoomRef.current === 1) playPartSmoothly(targetStep);
       }, 320);
@@ -242,13 +365,6 @@ export default function SpatialShowcase({ revealed }) {
         if (activeRoomRef.current !== 1) setIsBgPaused(false);
       }, 900);
     }
-  }
-
-  function getActiveScrollPanel() {
-    if (activeRoomRef.current === 2) return room2Ref.current;
-    if (activeRoomRef.current === 3) return room3Ref.current;
-    if (activeRoomRef.current === 4) return room4Ref.current;
-    return null;
   }
 
   function handleScrollDirection(dir, target) {
@@ -274,7 +390,7 @@ export default function SpatialShowcase({ revealed }) {
       if (dir > 0) goToRoom(4);
       else goToRoom(2);
     } else if (room === 4) {
-      const panel = room4Ref.current;
+      const panel = roomRefs.current[4];
       if (dir < 0 && (!panel || panel.scrollTop <= 4)) {
         goToRoom(3);
       }
@@ -282,6 +398,8 @@ export default function SpatialShowcase({ revealed }) {
   }
 
   useEffect(() => {
+    applyRoomTransforms(true);
+    applyVideoStepUI(0, true);
     videoRef.current?.load();
     primeVideo();
 
@@ -294,7 +412,9 @@ export default function SpatialShowcase({ revealed }) {
       );
 
     const canInternalScroll = (deltaY) => {
-      const panel = getActiveScrollPanel();
+      const room = activeRoomRef.current;
+      if (room < 2) return false;
+      const panel = roomRefs.current[room];
       if (!panel) return false;
       const canDown = panel.scrollTop + panel.clientHeight < panel.scrollHeight - 4;
       const canUp = panel.scrollTop > 4;
@@ -352,97 +472,51 @@ export default function SpatialShowcase({ revealed }) {
       window.removeEventListener('touchend', onTouchEnd, { capture: true });
       cancelAnimationFrame(animFrameRef.current);
       clearTimeout(busyTimerRef.current);
+      clearTimeout(hideTimerRef.current);
       clearTimeout(slideBgTimerRef.current);
+      clearTimeout(stepTextTimerRef.current);
       clearTimeout(seekFallbackRef.current);
     };
   }, []);
 
-  const target = ROOMS[activeRoom];
-  const currentSec = VIDEO_SECTIONS[videoStep];
-
-  const roomStyle = (idx) => {
-    const r = ROOMS[idx];
-    const dx = (r.camCol - target.camCol) * 100;
-    const dy = (r.camRow - target.camRow) * 100;
-
-    if (idx === 3) {
-      const inBgBehindReview = activeRoom === 4;
-      const isVisible = activeRoom === 3 || activeRoom === 4 || prevRoomRef.current === 3;
-      return {
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        width: '100vw',
-        height: '100dvh',
-        transform: `translate3d(${dx}vw, ${dy}dvh, 0) scale(${inBgBehindReview ? 0.82 : 1})`,
-        ...(inBgBehindReview ? { filter: 'blur(12px)' } : {}),
-        opacity: inBgBehindReview ? 0.32 : 1,
-        visibility: isVisible ? 'visible' : 'hidden',
-        pointerEvents: activeRoom === 3 ? 'auto' : 'none',
-        transition:
-          'transform 0.9s cubic-bezier(0.65, 0, 0.35, 1), filter 0.85s ease, opacity 0.85s ease',
-        willChange: 'transform',
-        zIndex: inBgBehindReview ? 11 : activeRoom === 3 ? 12 : 10,
-        background: 'transparent',
-      };
-    }
-
-    if (idx === 4) {
-      const isActive = activeRoom === 4;
-      const isVisible = isActive || prevRoomRef.current === 4;
-      return {
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        width: '100vw',
-        height: '100dvh',
-        transform: `translate3d(${dx}vw, ${dy}dvh, 0) scale(${isActive ? 1 : 1.16})`,
-        opacity: isActive ? 1 : 0,
-        visibility: isVisible ? 'visible' : 'hidden',
-        pointerEvents: isActive ? 'auto' : 'none',
-        transition:
-          'transform 0.82s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.68s ease',
-        willChange: 'transform',
-        zIndex: 14,
-        background: 'transparent',
-      };
-    }
-
-    const isVisible = idx === activeRoom || idx === prevRoomRef.current;
-    return {
-      position: 'fixed',
-      top: 0,
-      left: 0,
-      width: '100vw',
-      height: '100dvh',
-      transform: `translate3d(${dx}vw, ${dy}dvh, 0)`,
-      opacity: 1,
-      visibility: isVisible ? 'visible' : 'hidden',
-      pointerEvents: idx === activeRoom ? 'auto' : 'none',
-      transition: 'transform 0.9s cubic-bezier(0.65, 0, 0.35, 1)',
-      willChange: 'transform',
-      zIndex: idx === activeRoom ? 12 : 10,
-      background: 'transparent',
-    };
+  const baseSectionStyle = {
+    position: 'fixed',
+    top: 0,
+    left: 0,
+    width: '100vw',
+    height: '100dvh',
+    transition: 'transform 0.85s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.72s ease',
+    willChange: 'transform, opacity',
+    background: 'transparent',
   };
 
   return (
     <div style={{ position: 'fixed', inset: 0, overflow: 'hidden', background: 'transparent' }}>
       {/* Room (0, 0): Sleek Curvy Quote */}
-      <section className="wf-room-section" style={roomStyle(0)}>
+      <section
+        ref={(el) => {
+          roomRefs.current[0] = el;
+        }}
+        className="wf-room-section"
+        style={baseSectionStyle}
+      >
         <div className="wf-room-inner" style={{ textAlign: 'center', maxWidth: '960px' }}>
           <blockquote
             className="wf-glass"
             style={{
               margin: 0,
               padding: '2.2rem 2rem 1.8rem 2rem',
-              borderRadius: '26px',
+              borderRadius: '30px',
             }}
           >
-            <motion.div
-              initial={{ opacity: 0, y: 18 }}
-              animate={revealed ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }}
-              transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+            <div
+              ref={quoteInnerRef}
+              style={{
+                opacity: revealed ? 1 : 0,
+                transform: revealed ? 'translate3d(0, 0, 0)' : 'translate3d(0, 18px, 0)',
+                transition: 'opacity 0.65s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1)',
+                willChange: 'transform, opacity',
+              }}
             >
               <span
                 style={{
@@ -464,7 +538,6 @@ export default function SpatialShowcase({ revealed }) {
                     fontFamily: "'Great Vibes', cursive",
                     fontSize: 'clamp(3.1rem, 7.2vw, 6.2rem)',
                     color: '#F0CA5A',
-                    textShadow: '0 4px 24px rgba(0,0,0,0.75)',
                     paddingRight: '6px',
                   }}
                 >
@@ -541,7 +614,7 @@ export default function SpatialShowcase({ revealed }) {
               >
                 — Waqar Foodies
               </div>
-            </motion.div>
+            </div>
           </blockquote>
           <div style={{ marginTop: '1.4rem', color: 'rgba(245,239,230,0.55)', letterSpacing: '2px' }}>
             ↓
@@ -551,17 +624,38 @@ export default function SpatialShowcase({ revealed }) {
 
       {/* Room (0, 1): Burger Prep Full-Screen Showcase */}
       <section
+        ref={(el) => {
+          roomRefs.current[1] = el;
+        }}
         style={{
-          ...roomStyle(1),
-          background: currentSec.bg,
-          transition:
-            'transform 0.9s cubic-bezier(0.65, 0, 0.35, 1), background 1.1s cubic-bezier(0.22, 1, 0.36, 1)',
+          ...baseSectionStyle,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           overflow: 'hidden',
+          background: '#0B0A08',
         }}
       >
+        {/* 5 pre-rendered radial gradient layers crossfaded strictly via opacity (Rule 4) */}
+        {VIDEO_SECTIONS.map((s, idx) => (
+          <div
+            key={s.source}
+            ref={(el) => {
+              bgLayerRefs.current[idx] = el;
+            }}
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              background: s.bg,
+              opacity: idx === 0 ? 1 : 0,
+              transition: 'opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1)',
+              willChange: 'opacity',
+              pointerEvents: 'none',
+            }}
+          />
+        ))}
+
         <div
           style={{
             position: 'absolute',
@@ -570,6 +664,7 @@ export default function SpatialShowcase({ revealed }) {
             alignItems: 'center',
             justifyContent: 'center',
             pointerEvents: 'none',
+            zIndex: 1,
           }}
         >
           <video
@@ -595,26 +690,15 @@ export default function SpatialShowcase({ revealed }) {
                 'radial-gradient(ellipse 54% 68% at 50% 50%, #000 54%, rgba(0,0,0,0.45) 78%, transparent 100%)',
               maskImage:
                 'radial-gradient(ellipse 54% 68% at 50% 50%, #000 54%, rgba(0,0,0,0.45) 78%, transparent 100%)',
-              transition: 'opacity 0.16s ease',
             }}
           />
         </div>
 
         <div className="wf-craft-grid">
-          <div
-            className="wf-glass wf-craft-side-card"
-            style={{
-              padding: '1.35rem 1.55rem',
-              borderRadius: '20px',
-            }}
-          >
-            <motion.div
-              key={`left-${videoStep}`}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-            >
+          <div className="wf-glass wf-craft-side-card" style={{ borderRadius: '24px' }}>
+            <div ref={leftCardInnerRef} className="wf-craft-card-anim">
               <div
+                ref={sourceElRef}
                 style={{
                   fontSize: '0.76rem',
                   letterSpacing: '2.2px',
@@ -624,9 +708,10 @@ export default function SpatialShowcase({ revealed }) {
                   fontWeight: 600,
                 }}
               >
-                {currentSec.source}
+                {VIDEO_SECTIONS[0].source}
               </div>
               <h2
+                ref={subElRef}
                 style={{
                   fontFamily: "'Playfair Display', serif",
                   fontSize: 'clamp(1.25rem, 2.8vw, 2.6rem)',
@@ -635,28 +720,20 @@ export default function SpatialShowcase({ revealed }) {
                   lineHeight: 1.18,
                 }}
               >
-                {currentSec.sub}
+                {VIDEO_SECTIONS[0].sub}
               </h2>
-            </motion.div>
+            </div>
           </div>
 
           <div className="wf-craft-spacer" style={{ minHeight: '220px' }} />
 
           <div
             className="wf-glass wf-craft-side-card"
-            style={{
-              textAlign: 'right',
-              padding: '1.35rem 1.55rem',
-              borderRadius: '20px',
-            }}
+            style={{ textAlign: 'right', borderRadius: '24px' }}
           >
-            <motion.div
-              key={`right-${videoStep}`}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-            >
+            <div ref={rightCardInnerRef} className="wf-craft-card-anim">
               <p
+                ref={bodyElRef}
                 style={{
                   color: '#F5EFE6',
                   fontSize: 'clamp(0.86rem, 1.25vw, 1.12rem)',
@@ -664,9 +741,9 @@ export default function SpatialShowcase({ revealed }) {
                   margin: 0,
                 }}
               >
-                {currentSec.body}
+                {VIDEO_SECTIONS[0].body}
               </p>
-            </motion.div>
+            </div>
           </div>
         </div>
 
@@ -675,25 +752,30 @@ export default function SpatialShowcase({ revealed }) {
             position: 'absolute',
             right: '14px',
             top: '54%',
-            transform: 'translateY(-50%)',
+            transform: 'translate3d(0, -50%, 0)',
             zIndex: 6,
             display: 'flex',
             flexDirection: 'column',
-            gap: '10px',
+            gap: '8px',
           }}
         >
           {VIDEO_SECTIONS.map((_, idx) => (
             <div
               key={idx}
+              ref={(el) => {
+                dotRefs.current[idx] = el;
+              }}
               onClick={() => !isBusyRef.current && goToVideoStep(idx)}
               style={{
                 width: '8px',
-                height: idx === videoStep ? '26px' : '8px',
+                height: '24px',
                 borderRadius: '999px',
-                background: idx === videoStep ? '#D4AF37' : 'rgba(245,239,230,0.25)',
-                border: '1px solid rgba(212,175,55,0.45)',
+                background: '#D4AF37',
                 cursor: 'pointer',
-                transition: 'all 0.3s ease',
+                transformOrigin: 'center center',
+                transform: idx === 0 ? 'scaleY(1)' : 'scaleY(0.32)',
+                opacity: idx === 0 ? 1 : 0.32,
+                transition: 'transform 0.3s ease, opacity 0.3s ease',
               }}
             />
           ))}
@@ -701,7 +783,13 @@ export default function SpatialShowcase({ revealed }) {
       </section>
 
       {/* Room (1, 1): Signatures Spotlight */}
-      <section ref={room2Ref} className="wf-room-section" style={roomStyle(2)}>
+      <section
+        ref={(el) => {
+          roomRefs.current[2] = el;
+        }}
+        className="wf-room-section"
+        style={baseSectionStyle}
+      >
         <div className="wf-room-inner" style={{ maxWidth: '820px', textAlign: 'center' }}>
           <h2 className="wf-section-title">
             Crafted For <span>Tonight</span>
@@ -753,7 +841,13 @@ export default function SpatialShowcase({ revealed }) {
       </section>
 
       {/* Room (1, 2) Background Layer: Voices of our Regulars */}
-      <section ref={room3Ref} className="wf-room-section" style={roomStyle(3)}>
+      <section
+        ref={(el) => {
+          roomRefs.current[3] = el;
+        }}
+        className="wf-room-section"
+        style={baseSectionStyle}
+      >
         <div className="wf-room-inner" style={{ maxWidth: '780px' }}>
           <h2 className="wf-section-title" style={{ marginBottom: '1.5rem' }}>
             Voices of our <span>Regulars</span>
@@ -762,15 +856,21 @@ export default function SpatialShowcase({ revealed }) {
         </div>
       </section>
 
-      {/* Room (1, 2) Foreground Depth Layer: Submit Review + Main Page Footer */}
-      <section ref={room4Ref} className="wf-room-section" style={roomStyle(4)}>
+      {/* Room (1, 2) Foreground Layer: Submit Review + Main Page Footer */}
+      <section
+        ref={(el) => {
+          roomRefs.current[4] = el;
+        }}
+        className="wf-room-section"
+        style={baseSectionStyle}
+      >
         <div className="wf-room-inner">
           <ReviewForm noEdgeDistort={true} />
           <PageFooter />
         </div>
       </section>
 
-      {/* Lightweight Lower-Left 2D Spatial Mini-Map HUD */}
+      {/* Lower-Left 2D Spatial Mini-Map HUD */}
       <div className="wf-hud-glass">
         <div
           style={{
@@ -783,26 +883,22 @@ export default function SpatialShowcase({ revealed }) {
           {ROOMS.map((r, idx) => (
             <div
               key={r.title}
+              ref={(el) => {
+                hudNodeRefs.current[idx] = el;
+              }}
               title={r.title}
+              className={`wf-hud-node ${idx === 0 ? 'active' : ''}`}
               onClick={() => !isBusyRef.current && goToRoom(idx)}
               style={{
                 gridColumn: r.hudCol + 1,
                 gridRow: r.hudRow + 1,
-                width: '10px',
-                height: '10px',
-                borderRadius: '3px',
-                cursor: 'pointer',
-                background: idx === activeRoom ? '#D4AF37' : 'rgba(245,239,230,0.22)',
-                border: '1px solid rgba(255,246,220,0.3)',
-                boxShadow: idx === activeRoom ? '0 0 10px rgba(212,175,55,0.75)' : 'none',
-                transform: idx === activeRoom ? 'scale(1.2)' : 'scale(1)',
-                transition: 'all 0.35s ease',
               }}
             />
           ))}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.25 }}>
           <span
+            ref={hudTitleRef}
             style={{
               fontSize: '0.72rem',
               fontWeight: 700,
@@ -811,10 +907,13 @@ export default function SpatialShowcase({ revealed }) {
               textTransform: 'uppercase',
             }}
           >
-            {target.title}
+            {ROOMS[0].title}
           </span>
-          <span style={{ fontSize: '0.72rem', color: '#F0CA5A', letterSpacing: '0.8px' }}>
-            {target.dir}
+          <span
+            ref={hudDirRef}
+            style={{ fontSize: '0.72rem', color: '#F0CA5A', letterSpacing: '0.8px' }}
+          >
+            {ROOMS[0].dir}
           </span>
         </div>
       </div>
