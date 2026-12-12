@@ -98,10 +98,10 @@ export async function appendReviewToSheet(env, review) {
     const resp = await fetch(env.GSHEET_SCRIPT_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(12000),
       body: JSON.stringify({
         secret: env.GSHEET_SCRIPT_SECRET,
-        action: 'add_review',
+        action: 'append_review',
         review: {
           name: safeCell(review.name),
           stars: review.stars,
@@ -127,7 +127,7 @@ export async function listReviewsFromSheet(env) {
     const resp = await fetch(env.GSHEET_SCRIPT_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(10000),
       body: JSON.stringify({
         secret: env.GSHEET_SCRIPT_SECRET,
         action: 'list_reviews',
