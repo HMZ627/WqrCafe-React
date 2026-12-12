@@ -1,9 +1,7 @@
 import { onRequestGet as handleConfig } from './functions/api/config.js';
 import { onRequestPost as handleOrder } from './functions/api/order.js';
-import {
-  onRequestGet as handleReviewGet,
-  onRequestPost as handleReviewPost,
-} from './functions/api/review.js';
+import { onRequestPost as handleReview } from './functions/api/review.js';
+import { onRequestGet as handleReviews } from './functions/api/reviews.js';
 import { onRequestPost as handleBug } from './functions/api/bug.js';
 import { onRequestPost as handleAdminLogin } from './functions/api/admin/login.js';
 import { onRequestPost as handleAdminLogout } from './functions/api/admin/logout.js';
@@ -159,11 +157,11 @@ export default {
     if (url.pathname === '/api/order' && request.method === 'POST') {
       return handleOrder({ request, env, ctx });
     }
-    if (url.pathname === '/api/review' && request.method === 'GET') {
-      return handleReviewGet({ request, env, ctx });
-    }
     if (url.pathname === '/api/review' && request.method === 'POST') {
-      return handleReviewPost({ request, env, ctx });
+      return handleReview({ request, env, ctx });
+    }
+    if (url.pathname === '/api/reviews' && request.method === 'GET') {
+      return handleReviews({ request, env, ctx });
     }
     if (url.pathname === '/api/bug' && request.method === 'POST') {
       return handleBug({ request, env, ctx });
