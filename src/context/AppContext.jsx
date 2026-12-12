@@ -63,16 +63,19 @@ export function AppProvider({ children }) {
     }
   });
 
-  // Fetch permanently saved testimonials from Google Sheets on page load
+  // Load saved customer testimonials from Google Sheets ("Reviews" tab) on mount/refresh
   useEffect(() => {
     let active = true;
-    fetch('/api/review', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
+    fetch('/api/reviews', { cache: 'no-store' })
+      .then((r) => r.json())
       .then((data) => {
-        if (!active || !data || !Array.isArray(data.reviews) || data.reviews.length === 0) return;
-        setReviews([...data.reviews, ...INITIAL_REVIEWS].slice(0, 20));
+        if (!active) return;
+        if (data?.ok && Array.isArray(data.reviews) && data.reviews.length > 0) {
+          setReviews([...data.reviews, ...INITIAL_REVIEWS].slice(0, 25));
+        }
       })
       .catch(() => {});
+
     return () => {
       active = false;
     };
@@ -112,7 +115,7 @@ export function AppProvider({ children }) {
   }
 
   function addLiveReview(review) {
-    setReviews((prev) => [review, ...prev].slice(0, 20));
+    setReviews((prev) => [review, ...prev].slice(0, 25));
   }
 
   const cartItems = Object.entries(cart)
