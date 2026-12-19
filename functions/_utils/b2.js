@@ -1,129 +1,108 @@
-const EMPTY_SHA256 =
-  'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
-
-async function sha256Hex(input) {
+async function sha1Hex(input) {
   const bytes =
-    typeof input === 'string'
-      ? new TextEncoder().encode(input)
-      : input instanceof ArrayBuffer
+    input instanceof ArrayBuffer
       ? new Uint8Array(input)
-      : input;
-  const hashBuffer = await crypto.subtle.digest('SHA-256', bytes);
+      : input instanceof Uint8Array
+      ? input
+      : new TextEncoder().encode(String(input));
+  const hashBuffer = await crypto.subtle.digest('SHA-1', bytes);
   return Array.from(new Uint8Array(hashBuffer))
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
 }
 
-async function hmacSha256(key, message) {
-  const enc = new TextEncoder();
-  const cryptoKey = await crypto.subtle.importKey(
-    'raw',
-    typeof key === 'string' ? enc.encode(key) : key,
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign']
-  );
-  return new Uint8Array(await crypto.subtle.sign('HMAC', cryptoKey, enc.encode(message)));
-}
+async function authorizeB2(env) {
+  const keyId = String(env.B2_KEY_ID || '').trim();
+  const appKey = String(env.B2_APPLICATION_KEY || '').trim();
+  const bucketName = String(env.B2_BUCKET_NAME || '').trim();
 
-async function signB2Request({ method, endpoint, bucket, objectKey, payloadHash, keyId, appKey }) {
-  const cleanEndpoint = endpoint.replace(/\/+$/, '');
-  const urlObj = new URL(cleanEndpoint);
-  const host = urlObj.host;
-  const region = host.split('.')[1] || 'us-west-004';
+  if (!keyId || !appKey || !bucketName) {
+    return null;
+  }
 
-  const now = new Date();
-  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
-  const dateStamp = amzDate.slice(0, 8);
+  const basic = btoa(`${keyId}:${appKey}`);
+  const resp = await fetch('https://api.backblazeb2.com/b2api/v2/b2_authorize_account', {
+    method: 'GET',
+    headers: { Authorization: `Basic ${basic}` },
+    signal: AbortSignal.timeout(8000),
+  });
 
-  const canonicalUri = `/${bucket}/${objectKey}`;
-  const canonicalHeaders = `host:${host}\nx-amz-content-sha256:${payloadHash}\nx-amz-date:${amzDate}\n`;
-  const signedHeaders = 'host;x-amz-content-sha256;x-amz-date';
+  if (!resp.ok) return null;
+  const auth = await resp.json();
 
-  const canonicalRequest = [
-    method,
-    canonicalUri,
-    '',
-    canonicalHeaders,
-    signedHeaders,
-    payloadHash,
-  ].join('\n');
+  const apiUrl = auth.apiUrl || auth.apiInfo?.storageApi?.apiUrl;
+  const downloadUrl = auth.downloadUrl || auth.apiInfo?.storageApi?.downloadUrl;
+  const authToken = auth.authorizationToken;
+  let bucketId = auth.allowed?.bucketId || auth.apiInfo?.storageApi?.bucketId || '';
 
-  const algorithm = 'AWS4-HMAC-SHA256';
-  const credentialScope = `${dateStamp}/${region}/s3/aws4_request`;
-  const stringToSign = [
-    algorithm,
-    amzDate,
-    credentialScope,
-    await sha256Hex(canonicalRequest),
-  ].join('\n');
+  // If using an all-buckets key, look up bucketId by bucketName
+  if (!bucketId && apiUrl) {
+    const listResp = await fetch(`${apiUrl}/b2api/v2/b2_list_buckets`, {
+      method: 'POST',
+      headers: {
+        Authorization: authToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ accountId: auth.accountId, bucketName }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (listResp.ok) {
+      const listData = await listResp.json();
+      const found = (listData.buckets || []).find((b) => b.bucketName === bucketName);
+      if (found) bucketId = found.bucketId;
+    }
+  }
 
-  const kDate = await hmacSha256(`AWS4${appKey}`, dateStamp);
-  const kRegion = await hmacSha256(kDate, region);
-  const kService = await hmacSha256(kRegion, 's3');
-  const kSigning = await hmacSha256(kService, 'aws4_request');
-  const sigBytes = await hmacSha256(kSigning, stringToSign);
-  const signature = Array.from(sigBytes)
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
-
-  return {
-    targetUrl: `${cleanEndpoint}${canonicalUri}`,
-    headers: {
-      Authorization: `${algorithm} Credential=${keyId}/${credentialScope}, SignedHeaders=${signedHeaders}, Signature=${signature}`,
-      'X-Amz-Date': amzDate,
-      'X-Amz-Content-Sha256': payloadHash,
-    },
-  };
+  if (!apiUrl || !authToken || !bucketId) return null;
+  return { apiUrl, downloadUrl, authToken, bucketId, bucketName };
 }
 
 export async function uploadToBackblazeB2(env, fileBuffer, objectKey, contentType) {
-  if (!env.B2_KEY_ID || !env.B2_APPLICATION_KEY || !env.B2_BUCKET_NAME || !env.B2_ENDPOINT_URL) {
-    return false;
-  }
+  const auth = await authorizeB2(env);
+  if (!auth) return false;
 
-  const payloadHash = await sha256Hex(fileBuffer);
-  const signed = await signB2Request({
-    method: 'PUT',
-    endpoint: env.B2_ENDPOINT_URL,
-    bucket: env.B2_BUCKET_NAME,
-    objectKey,
-    payloadHash,
-    keyId: env.B2_KEY_ID,
-    appKey: env.B2_APPLICATION_KEY,
+  const urlResp = await fetch(`${auth.apiUrl}/b2api/v2/b2_get_upload_url`, {
+    method: 'POST',
+    headers: {
+      Authorization: auth.authToken,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ bucketId: auth.bucketId }),
+    signal: AbortSignal.timeout(8000),
   });
 
-  const resp = await fetch(signed.targetUrl, {
-    method: 'PUT',
+  if (!urlResp.ok) return false;
+  const uploadInfo = await urlResp.json();
+  if (!uploadInfo.uploadUrl || !uploadInfo.authorizationToken) return false;
+
+  const sha1 = await sha1Hex(fileBuffer);
+  const encodedKey = objectKey.split('/').map(encodeURIComponent).join('/');
+
+  const putResp = await fetch(uploadInfo.uploadUrl, {
+    method: 'POST',
     headers: {
-      ...signed.headers,
-      'Content-Type': contentType,
+      Authorization: uploadInfo.authorizationToken,
+      'X-Bz-File-Name': encodedKey,
+      'Content-Type': contentType || 'b2/x-auto',
+      'X-Bz-Content-Sha1': sha1,
     },
     body: fileBuffer,
     signal: AbortSignal.timeout(12000),
   });
 
-  return resp.ok;
+  return putResp.ok;
 }
 
 export async function fetchFromBackblazeB2(env, objectKey) {
-  if (!env.B2_KEY_ID || !env.B2_APPLICATION_KEY || !env.B2_BUCKET_NAME || !env.B2_ENDPOINT_URL) {
-    return null;
-  }
+  const auth = await authorizeB2(env);
+  if (!auth || !auth.downloadUrl) return null;
 
-  const signed = await signB2Request({
-    method: 'GET',
-    endpoint: env.B2_ENDPOINT_URL,
-    bucket: env.B2_BUCKET_NAME,
-    objectKey,
-    payloadHash: EMPTY_SHA256,
-    keyId: env.B2_KEY_ID,
-    appKey: env.B2_APPLICATION_KEY,
-  });
+  const encodedKey = objectKey.split('/').map(encodeURIComponent).join('/');
+  const fileUrl = `${auth.downloadUrl}/file/${encodeURIComponent(auth.bucketName)}/${encodedKey}`;
 
-  const resp = await fetch(signed.targetUrl, {
+  const resp = await fetch(fileUrl, {
     method: 'GET',
-    headers: signed.headers,
+    headers: { Authorization: auth.authToken },
     signal: AbortSignal.timeout(10000),
   });
 
