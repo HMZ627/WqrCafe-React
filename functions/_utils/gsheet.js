@@ -23,6 +23,7 @@ export async function appendOrderToSheet(env, order) {
           orderSummary: safeCell(order.orderSummary),
           phone: safeCell(order.phone),
           paymentMethod: safeCell(order.paymentMethod),
+          receiptUrl: safeCell(order.receiptUrl || ''),
         },
       }),
     });
