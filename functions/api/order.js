@@ -97,7 +97,7 @@ export async function onRequestPost({ request, env, ctx }) {
     const { orderDate, orderTime, createdAt } = getPakistanDateTime();
     const url = new URL(request.url);
 
-    // Upload JazzCash screenshot to private Backblaze B2 bucket & save protected link in D1
+    // Upload JazzCash screenshot to private Backblaze B2 bucket & create protected link
     let receiptUrl = '';
     if (fileInfo) {
       const ext = fileInfo.filename.split('.').pop() || 'jpg';
@@ -137,7 +137,7 @@ export async function onRequestPost({ request, env, ctx }) {
       createdAt,
     }).catch(() => false);
 
-    // Optional background Google Sheet sync if still configured
+    // Optional background Google Sheet sync (now includes B2 Receipt Link in Column I)
     if (env.GSHEET_SCRIPT_URL && env.GSHEET_SCRIPT_SECRET) {
       const sheetTask = appendOrderToSheet(env, {
         orderId,
@@ -146,6 +146,7 @@ export async function onRequestPost({ request, env, ctx }) {
         orderSummary: orderItemsText,
         phone,
         paymentMethod,
+        receiptUrl,
       }).catch(() => false);
       if (ctx && typeof ctx.waitUntil === 'function') {
         ctx.waitUntil(sheetTask);
@@ -169,6 +170,9 @@ export async function onRequestPost({ request, env, ctx }) {
       timestamp: new Date().toISOString(),
     };
 
+    if (receiptUrl) {
+      embed.fields.push({ name: 'B2 Receipt Link (Admin Only)', value: receiptUrl, inline: false });
+    }
     if (fileInfo) {
       embed.image = { url: `attachment://${fileInfo.filename}` };
     }
