@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
+import PageFooter from '../components/PageFooter';
 
 function escapeRegExp(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -32,98 +33,103 @@ export default function AdminPage() {
   const [authChecked, setAuthChecked] = useState(false);
   const [isAuthed, setIsAuthed] = useState(false);
 
-  // Login form state
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
   const [loggingIn, setLoggingIn] = useState(false);
 
-  // Dashboard state
   const [orders, setOrders] = useState([]);
+  const [totalPending, setTotalPending] = useState(0);
   const [totalDispatched, setTotalDispatched] = useState(0);
-  const [sheetConfigured, setSheetConfigured] = useState(true);
-  const [sheetLink, setSheetLink] = useState('');
+  const [dbConfigured, setDbConfigured] = useState(true);
+  const [viewMode, setViewMode] = useState('pending');
   const [searchQuery, setSearchQuery] = useState('');
   const [loadingOrders, setLoadingOrders] = useState(false);
   const [dashError, setDashError] = useState('');
   const [dispatchingId, setDispatchingId] = useState('');
   const [lastSyncedAt, setLastSyncedAt] = useState('');
 
-  // Concurrency guards so background auto-refresh never clashes with Dispatch
   const fetchVersionRef = useRef(0);
   const dispatchingRef = useRef(false);
   const recentlyDispatchedRef = useRef(new Set());
 
-  const fetchOrders = useCallback(async ({ silent = false } = {}) => {
-    if (silent && dispatchingRef.current) return;
-    if (silent && document.visibilityState === 'hidden') return;
+  const fetchOrders = useCallback(
+    async ({ silent = false, mode = viewMode } = {}) => {
+      if (silent && dispatchingRef.current) return;
+      if (silent && document.visibilityState === 'hidden') return;
 
-    const myVersion = ++fetchVersionRef.current;
-    if (!silent) {
-      setLoadingOrders(true);
-      setDashError('');
-    }
-
-    try {
-      const resp = await fetch('/api/admin/orders', { cache: 'no-store' });
-      if (myVersion !== fetchVersionRef.current) return;
-
-      if (resp.status === 401) {
-        setIsAuthed(false);
-        setAuthChecked(true);
-        return;
+      const myVersion = ++fetchVersionRef.current;
+      if (!silent) {
+        setLoadingOrders(true);
+        setDashError('');
       }
 
-      const data = await resp.json();
-      if (myVersion !== fetchVersionRef.current) return;
+      try {
+        const endpoint = mode === 'all' ? '/api/admin/orders?view=all' : '/api/admin/orders';
+        const resp = await fetch(endpoint, { cache: 'no-store' });
+        if (myVersion !== fetchVersionRef.current) return;
 
-      if (!resp.ok) {
-        if (!silent) setDashError(data.error || 'Could not load orders.');
-      } else {
-        setIsAuthed(true);
-        setSheetConfigured(Boolean(data.configured));
-        // Always sort ascending (smaller Sr. at top, larger Sr. at bottom)
-        const incoming = (data.pending || [])
-          .filter((o) => !recentlyDispatchedRef.current.has(o.orderNo))
-          .sort((a, b) => (parseInt(a.sr, 10) || 0) - (parseInt(b.sr, 10) || 0));
-        setOrders(incoming);
-        setTotalDispatched(data.totalDispatched || 0);
-        setSheetLink(data.sheetLink || '');
-        setLastSyncedAt(
-          new Date().toLocaleTimeString([], {
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-          })
-        );
-        if (silent) setDashError('');
+        if (resp.status === 401) {
+          setIsAuthed(false);
+          setAuthChecked(true);
+          return;
+        }
+
+        const data = await resp.json();
+        if (myVersion !== fetchVersionRef.current) return;
+
+        if (!resp.ok) {
+          if (!silent) setDashError(data.error || 'Could not load orders.');
+        } else {
+          setIsAuthed(true);
+          setDbConfigured(Boolean(data.configured));
+          const incoming = (data.pending || [])
+            .map((o) =>
+              recentlyDispatchedRef.current.has(o.orderNo) ? { ...o, status: 'Dispatched' } : o
+            )
+            .filter((o) => (mode === 'pending' ? o.status !== 'Dispatched' : true))
+            .sort((a, b) => (parseInt(a.sr, 10) || 0) - (parseInt(b.sr, 10) || 0));
+
+          setOrders(incoming);
+          setTotalPending(data.totalPending ?? incoming.filter((o) => o.status === 'Pending').length);
+          setTotalDispatched(data.totalDispatched || 0);
+          setLastSyncedAt(
+            new Date().toLocaleTimeString([], {
+              hour: '2-digit',
+              minute: '2-digit',
+              second: '2-digit',
+            })
+          );
+          if (silent) setDashError('');
+        }
+      } catch {
+        if (!silent && myVersion === fetchVersionRef.current) {
+          setDashError('Network error while loading orders.');
+        }
+      } finally {
+        if (myVersion === fetchVersionRef.current) {
+          setAuthChecked(true);
+          if (!silent) setLoadingOrders(false);
+        }
       }
-    } catch {
-      if (!silent && myVersion === fetchVersionRef.current) {
-        setDashError('Network error while loading orders.');
-      }
-    } finally {
-      if (myVersion === fetchVersionRef.current) {
-        setAuthChecked(true);
-        if (!silent) setLoadingOrders(false);
-      }
-    }
-  }, []);
+    },
+    [viewMode]
+  );
 
   useEffect(() => {
-    fetchOrders({ silent: false });
-  }, [fetchOrders]);
+    fetchOrders({ silent: false, mode: viewMode });
+  }, [fetchOrders, viewMode]);
 
   useEffect(() => {
     if (!isAuthed) return undefined;
 
     const intervalId = setInterval(() => {
-      fetchOrders({ silent: true });
+      fetchOrders({ silent: true, mode: viewMode });
     }, 4000);
 
     const handleFocusOrVisible = () => {
       if (document.visibilityState === 'visible') {
-        fetchOrders({ silent: true });
+        fetchOrders({ silent: true, mode: viewMode });
       }
     };
 
@@ -135,11 +141,11 @@ export default function AdminPage() {
       channel = new BroadcastChannel('wf_orders_sync');
       channel.onmessage = (event) => {
         if (event?.data?.type === 'new_order') {
-          fetchOrders({ silent: true });
+          fetchOrders({ silent: true, mode: viewMode });
         }
       };
     } catch {
-      // BroadcastChannel not supported; 4s interval still handles updates
+      // Ignore if unsupported
     }
 
     return () => {
@@ -148,7 +154,7 @@ export default function AdminPage() {
       document.removeEventListener('visibilitychange', handleFocusOrVisible);
       if (channel) channel.close();
     };
-  }, [isAuthed, fetchOrders]);
+  }, [isAuthed, viewMode, fetchOrders]);
 
   async function handleLogin(e) {
     e.preventDefault();
@@ -166,7 +172,7 @@ export default function AdminPage() {
       } else {
         setPassword('');
         setIsAuthed(true);
-        await fetchOrders({ silent: false });
+        await fetchOrders({ silent: false, mode: viewMode });
       }
     } catch {
       setLoginError('Unable to reach server.');
@@ -201,7 +207,12 @@ export default function AdminPage() {
       } else {
         recentlyDispatchedRef.current.add(orderNo);
         setTimeout(() => recentlyDispatchedRef.current.delete(orderNo), 15000);
-        setOrders((prev) => prev.filter((o) => o.orderNo !== orderNo));
+        setOrders((prev) =>
+          viewMode === 'pending'
+            ? prev.filter((o) => o.orderNo !== orderNo)
+            : prev.map((o) => (o.orderNo === orderNo ? { ...o, status: 'Dispatched' } : o))
+        );
+        setTotalPending((prev) => Math.max(0, prev - 1));
         setTotalDispatched((prev) => prev + 1);
       }
     } catch {
@@ -216,9 +227,18 @@ export default function AdminPage() {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return orders;
     return orders.filter((o) =>
-      [o.sr, o.orderNo, o.name, o.order, o.address, o.phone, o.paymentMethod, o.status].some(
-        (field) => String(field || '').toLowerCase().includes(q)
-      )
+      [
+        o.sr,
+        o.orderNo,
+        o.name,
+        o.order,
+        o.address,
+        o.phone,
+        o.paymentMethod,
+        o.orderDate,
+        o.orderTime,
+        o.status,
+      ].some((field) => String(field || '').toLowerCase().includes(q))
     );
   }, [orders, searchQuery]);
 
@@ -279,6 +299,8 @@ export default function AdminPage() {
             </button>
           </form>
         </div>
+
+        <PageFooter />
       </div>
     );
   }
@@ -288,7 +310,7 @@ export default function AdminPage() {
       <div className="wf-admin-header">
         <div>
           <h2 className="wf-section-title" style={{ textAlign: 'left', marginBottom: '0.2rem' }}>
-            Pending <span>Orders</span>
+            {viewMode === 'pending' ? 'Pending' : 'All'} <span>Orders</span>
           </h2>
           <div
             style={{
@@ -301,7 +323,7 @@ export default function AdminPage() {
             }}
           >
             <span>
-              Pending: <strong style={{ color: 'var(--wf-gold-bright)' }}>{orders.length}</strong>
+              Pending: <strong style={{ color: 'var(--wf-gold-bright)' }}>{totalPending}</strong>
             </span>
             <span>•</span>
             <span>
@@ -319,26 +341,30 @@ export default function AdminPage() {
                   display: 'inline-block',
                 }}
               />
-              Auto-Sync Active{lastSyncedAt ? ` (${lastSyncedAt})` : ''}
+              D1 Live Sync{lastSyncedAt ? ` (${lastSyncedAt})` : ''}
             </span>
           </div>
         </div>
 
         <div className="wf-admin-actions">
-          {sheetLink && sheetLink.startsWith('https://docs.google.com/spreadsheets/') && (
-            <a
-              href={sheetLink}
-              target="_blank"
-              rel="noreferrer"
-              className="wf-btn"
-            >
-              Open Google Sheet
-            </a>
-          )}
+          <button
+            type="button"
+            className={viewMode === 'pending' ? 'wf-btn-gold' : 'wf-btn'}
+            onClick={() => setViewMode('pending')}
+          >
+            Pending Only
+          </button>
+          <button
+            type="button"
+            className={viewMode === 'all' ? 'wf-btn-gold' : 'wf-btn'}
+            onClick={() => setViewMode('all')}
+          >
+            All Orders (D1)
+          </button>
           <button
             type="button"
             className="wf-btn"
-            onClick={() => fetchOrders({ silent: false })}
+            onClick={() => fetchOrders({ silent: false, mode: viewMode })}
             disabled={loadingOrders}
           >
             {loadingOrders ? 'Refreshing...' : 'Refresh'}
@@ -349,10 +375,10 @@ export default function AdminPage() {
         </div>
       </div>
 
-      {!sheetConfigured && (
+      {!dbConfigured && (
         <div className="wf-alert-err">
-          Google Sheets database is not configured yet. Add <strong>GSHEET_LINK</strong>,{' '}
-          <strong>GSHEET_SCRIPT_URL</strong>, and <strong>GSHEET_SCRIPT_SECRET</strong> in Cloudflare Secrets.
+          Cloudflare D1 binding <strong>DB</strong> is not connected yet. Add <code>d1_databases</code> to{' '}
+          <code>wrangler.jsonc</code> and redeploy.
         </div>
       )}
 
@@ -363,7 +389,7 @@ export default function AdminPage() {
           type="text"
           className="wf-input"
           maxLength={120}
-          placeholder="Search orders by Order No., Name, Item, Address, Phone, or Payment method..."
+          placeholder="Search orders by Order No., Name, Item, Address, Phone, Date, Time, or Payment method..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
         />
@@ -388,7 +414,7 @@ export default function AdminPage() {
               <tr>
                 <td colSpan={8} style={{ textAlign: 'center', padding: '2.2rem', color: 'var(--wf-cream-muted)' }}>
                   {searchQuery.trim()
-                    ? 'No pending orders match your search.'
+                    ? 'No orders match your search.'
                     : 'All caught up — no pending orders right now.'}
                 </td>
               </tr>
@@ -398,8 +424,15 @@ export default function AdminPage() {
                   <td>
                     <HighlightText text={row.sr} query={searchQuery} />
                   </td>
-                  <td style={{ fontWeight: 700, color: 'var(--wf-gold-bright)', whiteSpace: 'nowrap' }}>
-                    <HighlightText text={row.orderNo} query={searchQuery} />
+                  <td style={{ whiteSpace: 'nowrap' }}>
+                    <div style={{ fontWeight: 700, color: 'var(--wf-gold-bright)' }}>
+                      <HighlightText text={row.orderNo} query={searchQuery} />
+                    </div>
+                    {(row.orderDate || row.orderTime) && (
+                      <div style={{ fontSize: '0.76rem', color: 'var(--wf-cream-muted)', marginTop: '3px' }}>
+                        <HighlightText text={`${row.orderDate} • ${row.orderTime}`} query={searchQuery} />
+                      </div>
+                    )}
                   </td>
                   <td>
                     <HighlightText text={row.name} query={searchQuery} />
@@ -414,21 +447,41 @@ export default function AdminPage() {
                     <HighlightText text={row.phone} query={searchQuery} />
                   </td>
                   <td>
-                    <HighlightText text={row.paymentMethod} query={searchQuery} />
+                    <div>
+                      <HighlightText text={row.paymentMethod} query={searchQuery} />
+                    </div>
+                    {row.receiptUrl && (
+                      <a
+                        href={row.receiptUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{
+                          display: 'inline-block',
+                          marginTop: '6px',
+                          fontSize: '0.78rem',
+                          color: 'var(--wf-gold-bright)',
+                          textDecoration: 'underline',
+                        }}
+                      >
+                        View Receipt (B2)
+                      </a>
+                    )}
                   </td>
                   <td>
                     <div className="wf-status-cell">
                       <span className="wf-status-pill">
                         <HighlightText text={row.status} query={searchQuery} />
                       </span>
-                      <button
-                        type="button"
-                        className="wf-btn-gold wf-dispatch-btn"
-                        disabled={dispatchingId === row.orderNo}
-                        onClick={() => handleDispatch(row.orderNo)}
-                      >
-                        {dispatchingId === row.orderNo ? 'Dispatching...' : 'Dispatch'}
-                      </button>
+                      {row.status !== 'Dispatched' && (
+                        <button
+                          type="button"
+                          className="wf-btn-gold wf-dispatch-btn"
+                          disabled={dispatchingId === row.orderNo}
+                          onClick={() => handleDispatch(row.orderNo)}
+                        >
+                          {dispatchingId === row.orderNo ? 'Dispatching...' : 'Dispatch'}
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -437,6 +490,8 @@ export default function AdminPage() {
           </tbody>
         </table>
       </div>
+
+      <PageFooter />
     </div>
   );
 }
