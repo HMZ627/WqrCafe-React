@@ -101,13 +101,17 @@ export async function onRequestPost({ request, env, ctx }) {
     let receiptUrl = '';
     if (fileInfo) {
       const ext = fileInfo.filename.split('.').pop() || 'jpg';
-      const objectKey = `receipts/${orderDate}/${orderId}-${randomHex(6)}.${ext}`;
+      const cleanExt = ext.toLowerCase() === 'jpeg' ? 'jpg' : ext.toLowerCase();
+      const objectKey = `receipts/${orderDate}/${orderId}-${randomHex(6)}.${cleanExt}`;
       const uploaded = await uploadToBackblazeB2(
         env,
         fileInfo.buffer,
         objectKey,
         fileInfo.mime
-      ).catch(() => false);
+      ).catch((err) => {
+        console.error('B2 upload catch error:', err);
+        return false;
+      });
 
       if (uploaded) {
         receiptUrl = `${url.origin}/api/admin/receipt?key=${encodeURIComponent(objectKey)}`;
@@ -137,7 +141,7 @@ export async function onRequestPost({ request, env, ctx }) {
       createdAt,
     }).catch(() => false);
 
-    // Optional background Google Sheet sync (now includes B2 Receipt Link in Column I)
+    // Optional background Google Sheet sync (includes B2 Receipt Link in Column I)
     if (env.GSHEET_SCRIPT_URL && env.GSHEET_SCRIPT_SECRET) {
       const sheetTask = appendOrderToSheet(env, {
         orderId,
