@@ -7,6 +7,7 @@ import { onRequestPost as handleAdminLogin } from './functions/api/admin/login.j
 import { onRequestPost as handleAdminLogout } from './functions/api/admin/logout.js';
 import { onRequestGet as handleAdminOrders } from './functions/api/admin/orders.js';
 import { onRequestPost as handleAdminDispatch } from './functions/api/admin/dispatch.js';
+import { onRequestGet as handleAdminReceipt } from './functions/api/admin/receipt.js';
 
 function createNonce() {
   const bytes = new Uint8Array(16);
@@ -177,6 +178,9 @@ export default {
     }
     if (url.pathname === '/api/admin/dispatch' && request.method === 'POST') {
       return handleAdminDispatch({ request, env, ctx });
+    }
+    if (url.pathname === '/api/admin/receipt' && request.method === 'GET') {
+      return handleAdminReceipt({ request, env, ctx });
     }
 
     const nonce = createNonce();
