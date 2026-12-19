@@ -19,10 +19,15 @@ export async function onRequestGet({ request, env }) {
         ? env.GSHEET_LINK
         : '';
 
+    const b2Configured = Boolean(
+      env.B2_KEY_ID && env.B2_APPLICATION_KEY && env.B2_BUCKET_NAME
+    );
+
     return new Response(
       JSON.stringify({
         ok: true,
         configured: result.configured,
+        b2Configured,
         pending: result.orders,
         totalPending: result.totalPending,
         totalDispatched: result.totalDispatched,
