@@ -32,17 +32,20 @@ export default function AdminPage() {
   const [authChecked, setAuthChecked] = useState(false);
   const [isAuthed, setIsAuthed] = useState(false);
 
+  // Login form state
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
   const [loggingIn, setLoggingIn] = useState(false);
 
+  // Dashboard state
   const [orders, setOrders] = useState([]);
   const [totalPending, setTotalPending] = useState(0);
   const [totalDispatched, setTotalDispatched] = useState(0);
   const [dbConfigured, setDbConfigured] = useState(true);
+  const [b2Configured, setB2Configured] = useState(true);
   const [sheetLink, setSheetLink] = useState('');
-  const [viewMode, setViewMode] = useState('pending');
+  const [viewMode, setViewMode] = useState('pending'); // 'pending' | 'all'
   const [searchQuery, setSearchQuery] = useState('');
   const [loadingOrders, setLoadingOrders] = useState(false);
   const [dashError, setDashError] = useState('');
@@ -83,7 +86,9 @@ export default function AdminPage() {
         } else {
           setIsAuthed(true);
           setDbConfigured(Boolean(data.configured));
+          setB2Configured(Boolean(data.b2Configured));
           setSheetLink(data.sheetLink || '');
+
           const incoming = (data.pending || [])
             .map((o) =>
               recentlyDispatchedRef.current.has(o.orderNo) ? { ...o, status: 'Dispatched' } : o
@@ -388,6 +393,13 @@ export default function AdminPage() {
         <div className="wf-alert-err">
           Cloudflare D1 binding <strong>DB</strong> is not connected yet. Add <code>d1_databases</code> to{' '}
           <code>wrangler.jsonc</code> and redeploy.
+        </div>
+      )}
+
+      {!b2Configured && (
+        <div className="wf-alert-err">
+          Backblaze B2 secrets are not configured yet. Add <strong>B2_KEY_ID</strong>,{' '}
+          <strong>B2_APPLICATION_KEY</strong>, and <strong>B2_BUCKET_NAME</strong> in Cloudflare Secrets.
         </div>
       )}
 
