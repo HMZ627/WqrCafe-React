@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import PageFooter from '../components/PageFooter';
 
 function escapeRegExp(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -42,6 +41,7 @@ export default function AdminPage() {
   const [totalPending, setTotalPending] = useState(0);
   const [totalDispatched, setTotalDispatched] = useState(0);
   const [dbConfigured, setDbConfigured] = useState(true);
+  const [sheetLink, setSheetLink] = useState('');
   const [viewMode, setViewMode] = useState('pending');
   const [searchQuery, setSearchQuery] = useState('');
   const [loadingOrders, setLoadingOrders] = useState(false);
@@ -83,6 +83,7 @@ export default function AdminPage() {
         } else {
           setIsAuthed(true);
           setDbConfigured(Boolean(data.configured));
+          setSheetLink(data.sheetLink || '');
           const incoming = (data.pending || [])
             .map((o) =>
               recentlyDispatchedRef.current.has(o.orderNo) ? { ...o, status: 'Dispatched' } : o
@@ -299,8 +300,6 @@ export default function AdminPage() {
             </button>
           </form>
         </div>
-
-        <PageFooter />
       </div>
     );
   }
@@ -347,6 +346,16 @@ export default function AdminPage() {
         </div>
 
         <div className="wf-admin-actions">
+          {sheetLink && (
+            <a
+              href={sheetLink}
+              target="_blank"
+              rel="noreferrer"
+              className="wf-btn"
+            >
+              Open Google Sheet
+            </a>
+          )}
           <button
             type="button"
             className={viewMode === 'pending' ? 'wf-btn-gold' : 'wf-btn'}
@@ -490,8 +499,6 @@ export default function AdminPage() {
           </tbody>
         </table>
       </div>
-
-      <PageFooter />
     </div>
   );
 }
