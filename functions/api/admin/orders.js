@@ -13,6 +13,12 @@ export async function onRequestGet({ request, env }) {
     const includeAll = url.searchParams.get('view') === 'all';
     const result = await listOrdersD1(env.DB, includeAll);
 
+    const safeSheetLink =
+      typeof env.GSHEET_LINK === 'string' &&
+      env.GSHEET_LINK.startsWith('https://docs.google.com/spreadsheets/')
+        ? env.GSHEET_LINK
+        : '';
+
     return new Response(
       JSON.stringify({
         ok: true,
@@ -20,6 +26,7 @@ export async function onRequestGet({ request, env }) {
         pending: result.orders,
         totalPending: result.totalPending,
         totalDispatched: result.totalDispatched,
+        sheetLink: safeSheetLink,
       }),
       {
         status: 200,
